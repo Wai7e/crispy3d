@@ -267,6 +267,24 @@ function initCompare() {
    Process: technical steps + nozzle turntable
    ============================================================ */
 function initProcess() {
+  const stack = $('#variantsStack');
+  if (stack && PROCESS.variants) {
+    const V = PROCESS.variants;
+    stack.innerHTML = V.items.map((v, i) => `<img src="${IMG(v.img)}" alt="${v.tab}"${i === 0 ? ' class="is-on"' : ''}>`).join('');
+    $('#variantsNote').textContent = V.note;
+    $('#variantsBadge').textContent = V.eyebrow;
+    const imgs = $$('img', stack);
+    $('#variantsTabs').innerHTML = V.items.map((v, i) => `<button class="chip glass${i === 0 ? ' is-active' : ''}" type="button">${v.tab}</button>`).join('');
+    $$('button', $('#variantsTabs')).forEach((b, i) => b.addEventListener('click', () => {
+      imgs.forEach((im, k) => im.classList.toggle('is-on', k === i));
+      $$('button', $('#variantsTabs')).forEach((x, k) => x.classList.toggle('is-active', k === i));
+    }));
+    // cycle once when it scrolls into view so the switch is noticed
+    ScrollTrigger.create({ trigger: stack, start: 'top 75%', once: true, onEnter: () => {
+      const tabs = $$('button', $('#variantsTabs'));
+      [1, 2, 0].forEach((n, k) => setTimeout(() => tabs[n].click(), 900 + k * 900));
+    } });
+  }
   const steps = $('#blueprintSteps');
   if (steps) {
     steps.innerHTML = PROCESS.steps.map((s, i) => `

@@ -53,7 +53,7 @@ const PROJECTS = [
     deliverables: ['3 stills · 4K', 'Hand-dressed set'],
   },
   {
-    id: 'master-suite', title: 'Master Suite', tags: ['Interior', 'Residential'], size: 'wide',
+    id: 'master-suite', title: 'Master Suite', tags: ['Interior', 'Residential'], size: 'full',
     images: ['p3_001', 'p3_002_1', 'p3_004', 'p3_005', 'p3_003_1', 'p3_004_1', 'p3_005_1', 'p3_001_1'],
     year: '2025', client: 'Interior design studio', tools: ['Blender · Cycles'],
     brief: 'Master bedroom for a private apartment: beaded pendant lights, fluted panels, a working corner and a hidden wardrobe — all from the designer\'s drawings and moodboard.',
@@ -67,14 +67,6 @@ const PROJECTS = [
     brief: 'Book-matched onyx, brushed brass fixtures and a pink glass chandelier — a small bathroom that had to look like a hotel suite.',
     result: 'Eight angles including tight fixture close-ups, so the client could sign off on tile layout and brass finishes before ordering.',
     deliverables: ['8 stills · 4K', 'Close-up details'],
-  },
-  {
-    id: 'walnut-apartment', title: 'Walnut Apartment', tags: ['Interior', 'Residential'], size: 'narrow tall',
-    images: ['p29_001', 'p29_002', 'p29_003', 'p29_004', 'p29_005', 'p29_006', 'p29_007', 'p29_008', 'p29_009', 'p29_010'],
-    year: '2025', client: 'Private client', tools: ['Blender · Cycles'],
-    brief: 'Open-plan living, kitchen with a walnut island, marble fireplace wall and a long entrance hall — a full apartment built from the designer\'s layouts and real supplier catalogues (Astor Mobili, Teka, Hofmann).',
-    result: 'Twenty-two renders across every room; each appliance, fixture and light modelled from the manufacturer\'s spec so the visuals matched the order list one-to-one.',
-    deliverables: ['22 stills', 'Every room', 'Catalogue-accurate furniture'],
   },
   {
     id: 'teen-room', title: 'Gamer\'s Bedroom', tags: ['Interior', 'Day / Night'], size: 'wide',
@@ -187,14 +179,6 @@ const PROJECTS = [
     deliverables: ['5 stills', 'Day · dusk · night', 'Matched camera'],
   },
   {
-    id: 'square-basin', title: 'Square Basin & Spheres', tags: ['Fluid simulation', 'Public space'], size: 'half',
-    images: ['p22_001', 'p22_002', 'p22_003', 'p22_004'],
-    year: '2026', client: 'Fountain manufacturer', tools: ['Blender · Cycles', 'LiquiGen'],
-    brief: 'A 6 m² timber-clad basin with a central geyser jet, satellite foam nozzles and two mirror spheres on a downtown square.',
-    result: 'Daylight and lit-night views with all jets running; the geyser column and foam heads simulated at the specified flow rates.',
-    deliverables: ['4 stills', 'Day + night', 'Jet spec match'],
-  },
-  {
     id: 'sculpture-park', title: 'Sculpture Park', tags: ['Landscape', 'Day / Night'], size: 'half',
     images: ['p7_002', 'p7_001', 'p7_003', 'p7_004'],
     year: '2025', client: 'Landscape architects', tools: ['Blender · Cycles', 'LiquiGen'],
@@ -210,14 +194,6 @@ const PROJECTS = [
     result: 'Six views at golden hour and dusk, vegetation matched to the planting plan.',
     deliverables: ['6 stills', 'Golden hour + dusk'],
   },
-  {
-    id: 'dancing-fountain', title: 'Dancing Fountain Show', tags: ['Fluid simulation', 'Night show'], size: 'half',
-    images: ['p9_001', 'p9_002', 'p9_003', 'p9_004', 'p9_005'],
-    year: '2025', client: 'Fountain manufacturer', tools: ['Blender · Cycles', 'LiquiGen', 'EmberGen'],
-    brief: 'A dry-deck dancing fountain on a shopping-mall plaza — the client needed to sell the night show to city authorities before a single nozzle was installed.',
-    result: 'Daytime plaza views plus a full night sequence with RGB-lit jets simulated in LiquiGen. Mist and spray from EmberGen tie the water to the scene.',
-    deliverables: ['5 stills · 4K', 'Day + night scenario', 'Jet choreography previs'],
-  },
 ];
 
 /* Day / Night matched pairs for the comparison slider */
@@ -231,7 +207,15 @@ const LIGHT_PAIRS = [
 
 /* Process section: aligned before / after + product films */
 const PROCESS = {
-  schematic: { before: 'p17_001', after: 'p17_002', beforeLabel: 'Hydraulic schematic', afterLabel: 'Fluid simulation' },
+  variants: {
+    eyebrow: 'One object · three finishes',
+    note: 'The catalogue needs every option from the same camera, so a client compares real materials instead of imagining them. One model, one light rig, three basin finishes — swapped and re-rendered, not retouched.',
+    items: [
+      { tab: 'Dark timber', img: 'p35_004' },
+      { tab: 'Pale timber', img: 'p35_006' },
+      { tab: 'Grey', img: 'p35_007' },
+    ],
+  },
   steps: [
     { img: 'p26_002', label: 'Plan view', note: 'Sphere layout and frame ring from the engineer\'s drawing.' },
     { img: 'p26_003', label: 'Elevation', note: 'Every strut and mount at drawing dimensions.' },

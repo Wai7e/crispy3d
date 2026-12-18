@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 
@@ -202,14 +202,12 @@
 
     <div class="process__grid">
       <div class="process__main">
-        <div class="compare__box glass-frame" data-compare data-before="img/p17_001.webp" data-after="img/p17_002.webp">
-          <img class="compare__img compare__img--day" src="img/p17_001.webp" alt="Hydraulic schematic">
-          <div class="compare__night"><img class="compare__img" src="img/p17_002.webp" alt="Fluid simulation"></div>
-          <div class="compare__handle"><div class="compare__knob glass"><i></i><i></i></div></div>
-          <span class="compare__tag compare__tag--l">Hydraulic schematic</span>
-          <span class="compare__tag compare__tag--r">Fluid simulation</span>
+        <div class="variants glass-frame" id="variantsCard">
+          <div class="variants__stack" id="variantsStack"></div>
+          <div class="variants__tabs" id="variantsTabs"></div>
+          <span class="variants__badge" id="variantsBadge"></span>
         </div>
-        <p class="process__caption">An eight-tier cascade: the engineer's water-volume schematic on the left, the LiquiGen simulation of the same basin on the right. Same camera, same geometry — the water is the only thing that changed.</p>
+        <p class="process__caption" id="variantsNote"></p>
       </div>
 
       <div class="process__steps" id="blueprintSteps"></div>
@@ -465,8 +463,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=19"></script>
-<script src="js/common.js?v=17"></script>
-<script src="js/main.js?v=17"></script>
+<script src="js/data.js?v=21"></script>
+<script src="js/common.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
 </body>
 </html>
