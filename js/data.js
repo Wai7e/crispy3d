@@ -5,6 +5,30 @@
    ============================================================ */
 const PROJECTS = [
   {
+    id: 'pine-house', title: 'House Under the Pines', tags: ['Interior', 'Residential'], size: 'full',
+    images: ['p34_001', 'p34_002', 'p34_003', 'p34_004', 'p34_005', 'p34_006', 'p34_007', 'p34_008', 'p34_009', 'p34_010', 'p34_011', 'p34_012', 'p34_013', 'p34_014'],
+    year: '2026', client: 'Interior design studio', tools: ['Blender · Cycles'],
+    brief: 'A family house in a pine forest: one open volume holding living room, kitchen and dining, a whitewashed brick fireplace with a timber beam, oak joinery, and hallways that had to read as calm as the main space.',
+    result: 'Fourteen angles covering the whole ground floor — the open plan from four directions, the fireplace by day and lit in the evening, the island, the entrance hall and corridors. Pines outside every window were part of the lighting, not a backdrop.',
+    deliverables: ['14 stills · 4K', 'Whole ground floor', 'Day + evening', 'Editable Blender file'],
+  },
+  {
+    id: 'apple-fountain', title: 'Apple Fountain', tags: ['Landscape', 'Product'], size: 'half',
+    images: ['p35_001', 'p35_002', 'p35_003', 'p35_004', 'p35_005', 'p35_006', 'p35_007', 'p35_008'],
+    year: '2026', client: 'Fountain manufacturer', tools: ['Blender · Cycles', 'LiquiGen'],
+    brief: 'A mirror-polished steel apple sitting in a round timber basin — a catalogue piece that had to be shown in a real park setting and in every available finish.',
+    result: 'Daylight and night views with the perimeter lighting on, plus the same camera across three basin finishes — dark timber, pale timber and grey — and an aerial of the whole plaza. The polished skin reflects the park, so the environment had to be built properly before the object could sell itself.',
+    deliverables: ['8 stills · 4K', '3 basin finishes', 'Day + night', 'Plaza aerial'],
+  },
+  {
+    id: 'maf-objects', title: 'Garden Fountain Objects', tags: ['Product', 'Landscape'], size: 'half',
+    images: ['p36_001', 'p36_002'],
+    year: '2026', client: 'Fountain manufacturer', tools: ['Blender · Cycles'],
+    brief: 'Two small garden fountains for the catalogue — a stacked stone cascade and a minimal steel spout — presented as objects rather than as part of a site.',
+    result: 'A neutral studio set with rocks, dry grasses and raking light: enough context to read scale and material, quiet enough that the product stays the subject. Rendered at 3600 × 2700 for print.',
+    deliverables: ['2 stills · print resolution', 'Studio set', 'Catalogue-ready'],
+  },
+  {
     id: 'master-suite', title: 'Master Suite', tags: ['Interior', 'Residential'], size: 'wide',
     images: ['p3_001', 'p3_002_1', 'p3_004', 'p3_005', 'p3_003_1', 'p3_004_1', 'p3_005_1', 'p3_001_1'],
     year: '2025', client: 'Interior design studio', tools: ['Blender · Cycles'],

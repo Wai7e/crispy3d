@@ -25,9 +25,10 @@ $('#year').textContent = new Date().getFullYear();
 // gallery frames
 const track = $('#ppTrack');
 const MEDIA = [...(P.videos || []), ...P.images.map(n => ({ img: n }))];
+const STACKED = matchMedia('(max-width: 899px)').matches;
 track.innerHTML = MEDIA.map((x, i) => `
   <figure class="pp__frame" ${x.img ? `data-cursor="view" data-img="${P.images.indexOf(x.img)}"` : ''}>
-    ${x.img ? `<img src="${IMG(x.img)}" alt="${P.title} — view ${i + 1}" ${i > 1 ? 'loading="lazy"' : ''}>`
+    ${x.img ? `<img src="${IMG(x.img)}" alt="${P.title} — view ${i + 1}" decoding="async"${STACKED && i > 1 ? ' loading="lazy"' : ''}>`
             : `<video src="${x.src}" poster="${x.poster}" muted loop playsinline autoplay preload="metadata"></video>`}
     <span>${x.label || `${String(i + 1).padStart(2, '0')} / ${String(MEDIA.length).padStart(2, '0')}`}</span>
   </figure>`).join('');
@@ -53,7 +54,7 @@ gsap.to('#ppHero', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.pp_
 // horizontal gallery (desktop) / vertical stack (narrow screens)
 function buildGallery() {
   const pin = $('#ppPin');
-  if (matchMedia('(max-width: 899px)').matches) {
+  if (STACKED) {
     pin.classList.add('pp__stack'); pin.classList.remove('pp__pin');
     $('.pp__progress').remove(); $('.pp__hint').remove();
     gsap.utils.toArray('.pp__frame').forEach(f => gsap.fromTo(f, { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: f, start: 'top 90%' } }));
@@ -77,8 +78,24 @@ function buildGallery() {
     },
   });
   gsap.fromTo('.pp__frame', { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, stagger: .08, ease: 'expo.out', scrollTrigger: { trigger: '#ppGallery', start: 'top 80%' } });
+  // a late-loading frame changes the lane width — remeasure instead of scrolling short
+  let w = track.scrollWidth;
+  new ResizeObserver(() => {
+    if (Math.abs(track.scrollWidth - w) < 2) return;
+    w = track.scrollWidth; ScrollTrigger.refresh();
+  }).observe(track);
 }
-addEventListener('load', () => { buildGallery(); ScrollTrigger.refresh(); });
+
+// wait for the frames to have real dimensions, otherwise the lane is measured as empty
+function mediaReady() {
+  const media = $$('.pp__frame img, .pp__frame video', track);
+  return Promise.all(media.map(el => el.tagName === 'IMG'
+    ? (el.complete && el.naturalWidth ? Promise.resolve() : new Promise(res => { el.onload = el.onerror = res; }))
+    : (el.videoWidth ? Promise.resolve() : new Promise(res => { el.onloadedmetadata = el.onerror = res; }))));
+}
+if (STACKED) { addEventListener('load', () => { buildGallery(); ScrollTrigger.refresh(); }); }
+else Promise.race([mediaReady(), new Promise(r => setTimeout(r, 8000))])
+  .then(() => { buildGallery(); ScrollTrigger.refresh(); });
 
 // next-project transition
 $('#ppNextLink').addEventListener('click', e => {
