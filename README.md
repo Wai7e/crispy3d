@@ -14,6 +14,7 @@ site/
   js/vendor/        three.js 0.188 + GLTFLoader + meshopt одним файлом
   assets/workstation/  GLB, карты света, манифест, постеры
   js/project.js     страница проекта: горизонтальная галерея с параллаксом
+  audio/            дождь и гром для первого экрана
   img/              WebP: name.webp (до 2000px) + name_t.webp (превью 900px)
   video/fluid.mp4   луп симуляции воды (секция Fluid; чёрный фон убирается через mix-blend-mode: screen)
 ```
@@ -92,4 +93,5 @@ for i,f in enumerate(files,1):
 - Встроенная графика сразу получает `low`. Если вкладка упала во время запуска сцены, в следующий раз берётся `low`, после второго сбоя остаётся постер (`localStorage['desk-crash']`).
 - `prefers-reduced-motion`: без параллакса, автосмены и мерцания, в покое кадры не рисуются. Клавиатура: Tab внутри первого экрана открывает панель с теми же функциями.
 - Источники света three.js добавлять нельзя: свет запечён в `assets/workstation/textures/lm*.jpg` (окружение, лампа, экран, окно с молнией).
+- Звук: `audio/rain.mp3` (петля 36 с) и `audio/thunder.mp3` грузятся только после нажатия Sound. Источники: bbrownmusic «Rain ambience» 208505, Mixkit «Thunder with rain in the storm» 1294. Громкость — `LEVEL` в `js/desk/sound.js`; если заменить дождь записью другой длины, поправь `LOOP`.
 - Исходник сцены и пересборка: README в папке проекта Blender.
