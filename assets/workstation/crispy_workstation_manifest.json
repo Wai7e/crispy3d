@@ -1,0 +1,1651 @@
+{
+ "name": "CRISPY - The Artist's Desk",
+ "units": "metres",
+ "space": "glTF: right-handed, Y up, -Z away from the viewer",
+ "files": {
+  "desktop": "crispy_workstation_desktop.glb",
+  "mobile": "crispy_workstation_mobile.glb",
+  "wireframe": "crispy_workstation_wire.glb",
+  "poster": "crispy_workstation_poster.webp",
+  "lamp_off": "crispy_workstation_lamp_off.webp"
+ },
+ "required": [
+  "Desk_Surface",
+  "CRT_Root",
+  "CRT_Screen",
+  "CRT_Glass",
+  "CRT_PowerButton",
+  "CRT_PowerLED",
+  "Panel_Root",
+  "Panel_Prev",
+  "Panel_Next",
+  "Panel_Open",
+  "Panel_ModeRender",
+  "Panel_ModeClay",
+  "Panel_ModeWire",
+  "Lamp_Shade",
+  "Lamp_Emitter",
+  "Lamp_Switch",
+  "Fluid_Root",
+  "Fluid_Glass",
+  "Demo_Root",
+  "Demo_Mesh",
+  "Demo_Wire",
+  "Contact_Card",
+  "Prop_Pencil",
+  "Prop_Mug",
+  "Prop_Notebook",
+  "Anchor_DesktopCamera",
+  "Anchor_MobileCamera",
+  "Anchor_MobileTarget",
+  "Anchor_CameraTarget",
+  "Anchor_MonitorFocus",
+  "Anchor_ScreenCenter",
+  "Anchor_LampLight",
+  "Anchor_DeskSurface"
+ ],
+ "interactions": [
+  {
+   "node": "Contact_Root",
+   "interaction_id": "contact",
+   "interaction_type": "contact_open",
+   "clickable": true,
+   "draggable": true,
+   "collider_type": "cylinder",
+   "collider_radius": 0.05,
+   "mass": 0.02
+  },
+  {
+   "node": "CRT_PowerButton",
+   "interaction_id": "monitor_power",
+   "interaction_type": "monitor_power",
+   "clickable": true
+  },
+  {
+   "node": "CRT_Screen",
+   "interaction_id": "monitor_screen",
+   "interaction_type": "project_browse",
+   "clickable": true
+  },
+  {
+   "node": "CRT_Root",
+   "interaction_id": "monitor",
+   "interaction_type": "monitor_focus",
+   "clickable": true
+  },
+  {
+   "node": "Demo_Root",
+   "interaction_id": "demo",
+   "interaction_type": "demo_rotate",
+   "clickable": true,
+   "pivot_reference": "center"
+  },
+  {
+   "node": "Dial_Root",
+   "interaction_id": "lamp_dimmer",
+   "interaction_type": "lamp_dimmer",
+   "clickable": true
+  },
+  {
+   "node": "Fluid_Root",
+   "interaction_id": "fluid",
+   "interaction_type": "fluid_interaction",
+   "clickable": true,
+   "draggable": true,
+   "collider_type": "cylinder",
+   "collider_radius": 0.062,
+   "mass": 0.6
+  },
+  {
+   "node": "Lamp_Switch",
+   "interaction_id": "lamp_switch",
+   "interaction_type": "lamp_toggle",
+   "clickable": true
+  },
+  {
+   "node": "Lamp_Shade_Pivot",
+   "interaction_id": "lamp_toggle",
+   "interaction_type": "lamp_toggle",
+   "clickable": true
+  },
+  {
+   "node": "Panel_Next",
+   "interaction_id": "project_next",
+   "interaction_type": "project_next",
+   "clickable": true
+  },
+  {
+   "node": "Panel_Open",
+   "interaction_id": "project_open",
+   "interaction_type": "project_open",
+   "clickable": true
+  },
+  {
+   "node": "Panel_Prev",
+   "interaction_id": "project_previous",
+   "interaction_type": "project_previous",
+   "clickable": true
+  },
+  {
+   "node": "Panel_ModeClay",
+   "interaction_id": "material_clay",
+   "interaction_type": "material_clay",
+   "clickable": true
+  },
+  {
+   "node": "Panel_ModeRender",
+   "interaction_id": "material_render",
+   "interaction_type": "material_render",
+   "clickable": true
+  },
+  {
+   "node": "Panel_ModeWire",
+   "interaction_id": "material_wireframe",
+   "interaction_type": "material_wireframe",
+   "clickable": true
+  },
+  {
+   "node": "Prop_Mug",
+   "interaction_id": "mug",
+   "interaction_type": "draggable",
+   "draggable": true,
+   "collider_type": "cylinder",
+   "collider_radius": 0.05,
+   "mass": 0.4
+  },
+  {
+   "node": "Prop_Notebook",
+   "interaction_id": "notebook",
+   "interaction_type": "draggable",
+   "draggable": true,
+   "collider_type": "box",
+   "collider_radius": 0.13,
+   "mass": 0.5
+  },
+  {
+   "node": "Prop_Pencil",
+   "interaction_id": "stylus",
+   "interaction_type": "draggable",
+   "draggable": true,
+   "collider_type": "capsule",
+   "collider_radius": 0.02,
+   "mass": 0.02
+  },
+  {
+   "node": "Tablet_Root",
+   "interaction_id": "tablet",
+   "interaction_type": "tablet_draw",
+   "clickable": true
+  }
+ ],
+ "camera": {
+  "desktop": {
+   "position": [
+    0,
+    1.17,
+    1.67
+   ],
+   "target": [
+    0,
+    0.96135,
+    0.06349
+   ],
+   "focal_mm": 45.0,
+   "sensor_mm": 36,
+   "vfov_deg": 24.854
+  },
+  "mobile": {
+   "position": [
+    0.02,
+    1.27,
+    1.95
+   ],
+   "target": [
+    0.15,
+    0.995,
+    0
+   ]
+  },
+  "monitor_focus": {
+   "position": [
+    -0.10258,
+    1.0115,
+    0.72035
+   ],
+   "target": [
+    0.15051,
+    1.0115,
+    0.02498
+   ]
+  }
+ },
+ "screen": {
+  "node": "CRT_Screen",
+  "size": [
+   0.284,
+   0.213
+  ],
+  "aspect": "4:3",
+  "uv": "TEXCOORD_0 covers 0-1, origin top-left"
+ },
+ "lightmaps": {
+  "encoding": "value = (texel/255)^2 * scale[channel]; value is outgoing radiance divided by albedo (irradiance / pi)",
+  "channels": {
+   "R": "ambient soft boxes, lamp and screen excluded",
+   "G": "desk lamp incl. warm bounce, luminance, tint with lamp colour",
+   "B": "monitor glow for a uniform screen of radiance 1, tint with the average screen colour"
+  },
+  "scales": {
+   "lmS": [
+    1.6,
+    4.0,
+    1.0
+   ],
+   "lmK": [
+    1.6,
+    4.0,
+    0.12
+   ],
+   "decal_glow": 0.323342701792717
+  },
+  "maps": {
+   "static": {
+    "texture": "textures/lmS.jpg",
+    "uv": "TEXCOORD_0",
+    "materials": [
+     "MAT_Static"
+    ]
+   },
+   "desk": {
+    "texture": "textures/lmK.jpg",
+    "uv": "TEXCOORD_1",
+    "materials": [
+     "MAT_Desk",
+     "MAT_Wall"
+    ]
+   }
+  },
+  "contact_decals": {
+   "texture": "textures/decals.jpg",
+   "grid": [
+    4,
+    2
+   ],
+   "order": [
+    "Panel_Root",
+    "PanelMode_Root",
+    "Dial_Root",
+    "Tablet_Root",
+    "Prop_Mug",
+    "Prop_Notebook",
+    "Fluid_Root",
+    "Contact_Root"
+   ],
+   "channels": {
+    "R": "ambient occlusion the object leaves on the table",
+    "G": "light of its own LED strip"
+   }
+  },
+  "note": "Movable objects are NOT in the light maps and cast no baked shadows. Do not add dynamic lights on top of MAT_Static / MAT_Desk / MAT_Wall: that would count the light twice.",
+  "decal_glow_level": 1
+ },
+ "lights": {
+  "LGT_Lamp": {
+   "type": "spot",
+   "position": [
+    0.3814,
+    1.21359,
+    0.209
+   ],
+   "direction": [
+    -0.36976,
+    -0.87943,
+    0.29981
+   ],
+   "energy_w": 21.0,
+   "color_linear": [
+    1.0,
+    0.56,
+    0.265
+   ],
+   "cone_deg": 158.0,
+   "blend": 0.3499999940395355,
+   "radius": 0.026000000536441803
+  },
+  "LGT_Fill": {
+   "type": "area",
+   "position": [
+    -1.35,
+    2.35,
+    1.55
+   ],
+   "direction": [
+    0.5242,
+    -0.58244,
+    -0.62127
+   ],
+   "energy_w": 11.0,
+   "color_linear": [
+    0.97,
+    0.97,
+    1.0
+   ],
+   "size": [
+    1.5,
+    1.5
+   ],
+   "right": [
+    0.76429,
+    -0.0,
+    0.64487
+   ],
+   "up": [
+    0.3756,
+    0.81287,
+    -0.44516
+   ],
+   "spread_deg": 180.0,
+   "radiance": 1.5562
+  },
+  "LGT_Top": {
+   "type": "area",
+   "position": [
+    -0.1,
+    2.55,
+    -0.34
+   ],
+   "direction": [
+    0.05451,
+    -0.98116,
+    0.18533
+   ],
+   "energy_w": 9.0,
+   "color_linear": [
+    1.0,
+    0.95,
+    0.9
+   ],
+   "size": [
+    1.899999976158142,
+    0.550000011920929
+   ],
+   "right": [
+    -0.95937,
+    -0.0,
+    0.28217
+   ],
+   "up": [
+    0.27685,
+    0.19318,
+    0.94129
+   ],
+   "spread_deg": 180.0,
+   "radiance": 2.7414
+  },
+  "LGT_Rim": {
+   "type": "area",
+   "position": [
+    -1.1,
+    1.95,
+    -0.42
+   ],
+   "direction": [
+    0.69305,
+    -0.66292,
+    0.28325
+   ],
+   "energy_w": 7.0,
+   "color_linear": [
+    0.7,
+    0.8,
+    1.0
+   ],
+   "size": [
+    0.3499999940395355,
+    1.100000023841858
+   ],
+   "right": [
+    -0.37832,
+    0.0,
+    0.92568
+   ],
+   "up": [
+    0.61364,
+    0.74869,
+    0.25079
+   ],
+   "spread_deg": 180.0,
+   "radiance": 5.7875
+  },
+  "LGT_RimR": {
+   "type": "area",
+   "position": [
+    1.55,
+    1.55,
+    -0.3
+   ],
+   "direction": [
+    -0.901,
+    -0.40045,
+    0.16685
+   ],
+   "energy_w": 3.0,
+   "color_linear": [
+    0.74,
+    0.83,
+    1.0
+   ],
+   "size": [
+    0.30000001192092896,
+    0.8999999761581421
+   ],
+   "right": [
+    -0.18209,
+    0.0,
+    -0.98328
+   ],
+   "up": [
+    -0.39375,
+    0.91632,
+    0.07292
+   ],
+   "spread_deg": 180.0,
+   "radiance": 3.5368
+  },
+  "LGT_WallWash": {
+   "type": "area",
+   "position": [
+    -1.35,
+    2.45,
+    -0.02
+   ],
+   "direction": [
+    0.26726,
+    -0.80178,
+    -0.53452
+   ],
+   "energy_w": 3.200000047683716,
+   "color_linear": [
+    0.9,
+    0.92,
+    1.0
+   ],
+   "size": [
+    0.25,
+    0.25
+   ],
+   "right": [
+    0.89443,
+    -0.0,
+    0.44721
+   ],
+   "up": [
+    0.35857,
+    0.59761,
+    -0.71714
+   ],
+   "spread_deg": 80.0,
+   "radiance": 16.2975
+  },
+  "LGT_LampBounce": {
+   "type": "area",
+   "position": [
+    1.25,
+    1.6,
+    1.05
+   ],
+   "direction": [
+    -0.73367,
+    -0.34238,
+    -0.58694
+   ],
+   "energy_w": 9.0,
+   "color_linear": [
+    1.0,
+    0.56,
+    0.27
+   ],
+   "size": [
+    0.550000011920929,
+    0.800000011920929
+   ],
+   "right": [
+    0.6247,
+    0.0,
+    -0.78087
+   ],
+   "up": [
+    -0.26735,
+    0.93956,
+    -0.21388
+   ],
+   "spread_deg": 180.0,
+   "radiance": 6.5109
+  }
+ },
+ "world": {
+  "color": [
+   0.62,
+   0.68,
+   0.8
+  ],
+  "strength": 0.012
+ },
+ "colliders": {
+  "Collider_Desk": {
+   "shape": "box",
+   "footprint": [
+    [
+     -1.35,
+     0.395
+    ],
+    [
+     1.35,
+     0.395
+    ],
+    [
+     1.35,
+     -0.419
+    ],
+    [
+     -1.35,
+     -0.419
+    ]
+   ],
+   "y": [
+    0.712,
+    0.75
+   ]
+  },
+  "Collider_CRT": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.0535,
+     0.00074
+    ],
+    [
+     0.32237,
+     0.13755
+    ],
+    [
+     0.4455,
+     -0.20074
+    ],
+    [
+     0.06963,
+     -0.33755
+    ]
+   ],
+   "y": [
+    0.75,
+    1.17
+   ]
+  },
+  "Collider_Panel": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.4023,
+     0.1087
+    ],
+    [
+     -0.14865,
+     0.0431
+    ],
+    [
+     -0.1817,
+     -0.0847
+    ],
+    [
+     -0.43535,
+     -0.0191
+    ]
+   ],
+   "y": [
+    0.75,
+    0.842
+   ]
+  },
+  "Collider_PanelMode": {
+   "shape": "box",
+   "footprint": [
+    [
+     0.24234,
+     0.27346
+    ],
+    [
+     0.44489,
+     0.311
+    ],
+    [
+     0.46166,
+     0.22054
+    ],
+    [
+     0.25911,
+     0.183
+    ]
+   ],
+   "y": [
+    0.75,
+    0.806
+   ]
+  },
+  "Collider_Tablet": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.2145,
+     0.28914
+    ],
+    [
+     0.17457,
+     0.33691
+    ],
+    [
+     0.2065,
+     0.07686
+    ],
+    [
+     -0.18257,
+     0.02909
+    ]
+   ],
+   "y": [
+    0.75,
+    0.762
+   ]
+  },
+  "Collider_Plinth": {
+   "shape": "box",
+   "footprint": [
+    [
+     0.40402,
+     -0.03612
+    ],
+    [
+     0.61632,
+     0.02879
+    ],
+    [
+     0.65198,
+     -0.08788
+    ],
+    [
+     0.43968,
+     -0.15279
+    ]
+   ],
+   "y": [
+    0.75,
+    0.782
+   ]
+  },
+  "Collider_Books": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.58642,
+     -0.15883
+    ],
+    [
+     -0.2866,
+     -0.1693
+    ],
+    [
+     -0.29358,
+     -0.36917
+    ],
+    [
+     -0.5934,
+     -0.3587
+    ]
+   ],
+   "y": [
+    0.75,
+    0.866
+   ]
+  },
+  "Collider_Lamp": {
+   "shape": "box",
+   "footprint": [
+    [
+     0.669,
+     -0.189
+    ],
+    [
+     0.815,
+     -0.189
+    ],
+    [
+     0.815,
+     -0.335
+    ],
+    [
+     0.669,
+     -0.335
+    ]
+   ],
+   "y": [
+    0.75,
+    0.85
+   ]
+  },
+  "Collider_Dial": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.551,
+     0.217
+    ],
+    [
+     -0.433,
+     0.217
+    ],
+    [
+     -0.433,
+     0.099
+    ],
+    [
+     -0.551,
+     0.099
+    ]
+   ],
+   "y": [
+    0.75,
+    0.793
+   ]
+  }
+ },
+ "objects": {
+  "Anchor_CameraTarget": {
+   "parent": null,
+   "translation": [
+    0,
+    0.96135,
+    0.06349
+   ]
+  },
+  "Anchor_DeskSurface": {
+   "parent": null,
+   "translation": [
+    0,
+    0.75,
+    -0.012
+   ]
+  },
+  "Anchor_DesktopCamera": {
+   "parent": null,
+   "translation": [
+    0,
+    1.17,
+    1.67
+   ],
+   "rotation_xyzw": [
+    0.66,
+    0,
+    0,
+    0.75126
+   ]
+  },
+  "Anchor_LampLight": {
+   "parent": null,
+   "translation": [
+    0.38657,
+    1.2259,
+    0.20481
+   ],
+   "rotation_xyzw": [
+    0.10564,
+    0.87509,
+    -0.22165,
+    0.41706
+   ]
+  },
+  "Anchor_MobileCamera": {
+   "parent": null,
+   "translation": [
+    0.02,
+    1.27,
+    1.95
+   ],
+   "rotation_xyzw": [
+    0.65563,
+    -0.02512,
+    0.02183,
+    0.75435
+   ]
+  },
+  "Anchor_MobileTarget": {
+   "parent": null,
+   "translation": [
+    0.15,
+    0.995,
+    0
+   ]
+  },
+  "Anchor_MonitorFocus": {
+   "parent": null,
+   "translation": [
+    -0.10258,
+    1.0115,
+    0.72035
+   ],
+   "rotation_xyzw": [
+    0.69636,
+    -0.12279,
+    0.12279,
+    0.69636
+   ]
+  },
+  "Anchor_ScreenCenter": {
+   "parent": null,
+   "translation": [
+    0.15051,
+    1.0115,
+    0.02498
+   ]
+  },
+  "Books_Stack": {
+   "parent": null,
+   "translation": [
+    0,
+    0.75,
+    0
+   ],
+   "triangles": 680,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Contact_Card": {
+   "parent": "Contact_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1135,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Contact_Root": {
+   "parent": null,
+   "translation": [
+    -0.322,
+    0.7504,
+    0.268
+   ],
+   "rotation_xyzw": [
+    0,
+    0.09585,
+    0,
+    0.9954
+   ]
+  },
+  "CRT_Body": {
+   "parent": "CRT_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 6761,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "CRT_Glass": {
+   "parent": "CRT_Root",
+   "translation": [
+    0,
+    0.2615,
+    0
+   ],
+   "triangles": 864,
+   "materials": [
+    "MAT_CRT_Glass"
+   ]
+  },
+  "CRT_Mask": {
+   "parent": "CRT_Root",
+   "translation": [
+    0,
+    0.2615,
+    0
+   ],
+   "triangles": 640,
+   "materials": [
+    "MAT_Mask"
+   ]
+  },
+  "CRT_PowerLED": {
+   "parent": "CRT_PowerButton",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 56,
+   "materials": [
+    "MAT_Glow"
+   ]
+  },
+  "CRT_PowerButton": {
+   "parent": "CRT_Root",
+   "translation": [
+    0.1383,
+    0.1015,
+    0.17
+   ],
+   "rotation_xyzw": [
+    0,
+    0.0349,
+    0,
+    0.99939
+   ],
+   "triangles": 92,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "CRT_Screen": {
+   "parent": "CRT_Root",
+   "translation": [
+    0,
+    0.2615,
+    0
+   ],
+   "triangles": 864,
+   "materials": [
+    "MAT_Screen"
+   ]
+  },
+  "CRT_Root": {
+   "parent": null,
+   "translation": [
+    0.196,
+    0.75,
+    -0.1
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.17365,
+    0,
+    0.98481
+   ]
+  },
+  "Demo_Mesh": {
+   "parent": "Demo_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 8856,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Demo_Wire": {
+   "parent": "Demo_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 0,
+   "materials": [
+    "MAT_Wire"
+   ]
+  },
+  "Demo_Root": {
+   "parent": null,
+   "translation": [
+    0.57996,
+    0.8198,
+    -0.03357
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.29237,
+    0,
+    0.9563
+   ]
+  },
+  "Desk_Surface": {
+   "parent": "Desk_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 64,
+   "materials": [
+    "MAT_Desk"
+   ]
+  },
+  "Desk_Root": {
+   "parent": null,
+   "translation": [
+    0,
+    0.75,
+    -0.012
+   ]
+  },
+  "Dial_Base": {
+   "parent": "Dial_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1324,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Dial_Glow": {
+   "parent": "Dial_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 432,
+   "materials": [
+    "MAT_Glow"
+   ]
+  },
+  "Dial_Knob": {
+   "parent": "Dial_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 2670,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Dial_Root": {
+   "parent": null,
+   "translation": [
+    -0.492,
+    0.75,
+    0.158
+   ]
+  },
+  "Fluid_Glass": {
+   "parent": "Fluid_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 188,
+   "materials": [
+    "MAT_Fluid_Glass"
+   ]
+  },
+  "Fluid_Surface": {
+   "parent": "Fluid_Root",
+   "translation": [
+    0,
+    0.056,
+    0
+   ],
+   "triangles": 3200,
+   "materials": [
+    "MAT_Fluid_Water"
+   ]
+  },
+  "Fluid_Volume": {
+   "parent": "Fluid_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 478,
+   "materials": [
+    "MAT_Fluid_Water"
+   ]
+  },
+  "Fluid_Root": {
+   "parent": null,
+   "translation": [
+    0.47944,
+    0.782,
+    -0.08103
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.26724,
+    0,
+    0.96363
+   ]
+  },
+  "Lamp_Arm": {
+   "parent": "Lamp_Root",
+   "translation": [
+    -0.742,
+    -0.75,
+    0.262
+   ],
+   "triangles": 4783,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Lamp_Emitter": {
+   "parent": "Lamp_Shade_Pivot",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1320,
+   "materials": [
+    "MAT_Bulb"
+   ]
+  },
+  "Lamp_Shade": {
+   "parent": "Lamp_Shade_Pivot",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 6204,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Lamp_Switch": {
+   "parent": "Lamp_Shade_Pivot",
+   "translation": [
+    -0.01,
+    0.0165,
+    0.029
+   ],
+   "rotation_xyzw": [
+    0.69741,
+    -0.11671,
+    0.11671,
+    0.69741
+   ],
+   "triangles": 528,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Lamp_Shade_Pivot": {
+   "parent": "Lamp_Root",
+   "translation": [
+    -0.32289,
+    0.55329,
+    0.44042
+   ],
+   "rotation_xyzw": [
+    0.10564,
+    0.87509,
+    -0.22165,
+    0.41706
+   ]
+  },
+  "Lamp_Root": {
+   "parent": null,
+   "translation": [
+    0.742,
+    0.75,
+    -0.262
+   ]
+  },
+  "Panel_Body": {
+   "parent": "Panel_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1842,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_Glow": {
+   "parent": "Panel_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 108,
+   "materials": [
+    "MAT_Glow"
+   ]
+  },
+  "Panel_Next_Icon": {
+   "parent": "Panel_Next",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 4,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Panel_Next": {
+   "parent": "Panel_Root",
+   "translation": [
+    0.0705,
+    0.0629,
+    0.00832
+   ],
+   "rotation_xyzw": [
+    0.24343,
+    0,
+    0,
+    0.96992
+   ],
+   "triangles": 238,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_Open_Icon": {
+   "parent": "Panel_Open",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 18,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Panel_Open": {
+   "parent": "Panel_Root",
+   "translation": [
+    0,
+    0.0629,
+    0.00832
+   ],
+   "rotation_xyzw": [
+    0.24343,
+    0,
+    0,
+    0.96992
+   ],
+   "triangles": 238,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_Prev_Icon": {
+   "parent": "Panel_Prev",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 4,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Panel_Prev": {
+   "parent": "Panel_Root",
+   "translation": [
+    -0.0705,
+    0.0629,
+    0.00832
+   ],
+   "rotation_xyzw": [
+    0.24343,
+    0,
+    0,
+    0.96992
+   ],
+   "triangles": 238,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_Root": {
+   "parent": null,
+   "translation": [
+    -0.292,
+    0.75,
+    0.012
+   ],
+   "rotation_xyzw": [
+    0,
+    0.1262,
+    0,
+    0.99201
+   ]
+  },
+  "Panel_ModeClay_Label": {
+   "parent": "Panel_ModeClay",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 152,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeClay_LED": {
+   "parent": "Panel_ModeClay",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 98,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeClay": {
+   "parent": "PanelMode_Root",
+   "translation": [
+    0.001,
+    0.027,
+    0.03302
+   ],
+   "rotation_xyzw": [
+    0.39892,
+    0,
+    0,
+    0.91699
+   ],
+   "triangles": 174,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_ModeRender_Label": {
+   "parent": "Panel_ModeRender",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 252,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeRender_LED": {
+   "parent": "Panel_ModeRender",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 98,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeRender": {
+   "parent": "PanelMode_Root",
+   "translation": [
+    -0.056,
+    0.027,
+    0.03302
+   ],
+   "rotation_xyzw": [
+    0.39892,
+    0,
+    0,
+    0.91699
+   ],
+   "triangles": 174,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Panel_ModeWire_Label": {
+   "parent": "Panel_ModeWire",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 172,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeWire_LED": {
+   "parent": "Panel_ModeWire",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 98,
+   "materials": [
+    "MAT_Label"
+   ]
+  },
+  "Panel_ModeWire": {
+   "parent": "PanelMode_Root",
+   "translation": [
+    0.054,
+    0.027,
+    0.03302
+   ],
+   "rotation_xyzw": [
+    0.39892,
+    0,
+    0,
+    0.91699
+   ],
+   "triangles": 172,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "PanelMode_Body": {
+   "parent": "PanelMode_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1592,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "PanelMode_Root": {
+   "parent": null,
+   "translation": [
+    0.352,
+    0.75,
+    0.247
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.0915,
+    0,
+    0.99581
+   ]
+  },
+  "Plant_Leaves": {
+   "parent": null,
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 3780,
+   "materials": [
+    "MAT_Leaf"
+   ]
+  },
+  "Plant_Stems": {
+   "parent": null,
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 3820,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Prop_Mug_Body": {
+   "parent": "Prop_Mug",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 1661,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Prop_Mug": {
+   "parent": null,
+   "translation": [
+    -0.176,
+    0.75,
+    -0.172
+   ],
+   "rotation_xyzw": [
+    0,
+    0.17365,
+    0,
+    0.98481
+   ]
+  },
+  "Prop_Notebook_Body": {
+   "parent": "Prop_Notebook",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 284,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Prop_Notebook": {
+   "parent": null,
+   "translation": [
+    -0.735,
+    0.75,
+    -0.008
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.1132,
+    0,
+    0.99357
+   ]
+  },
+  "Prop_Pencil": {
+   "parent": null,
+   "translation": [
+    0.036,
+    0.7616,
+    0.217
+   ],
+   "rotation_xyzw": [
+    0.36878,
+    0.60901,
+    -0.59017,
+    0.38055
+   ],
+   "triangles": 638,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Stone_Plinth": {
+   "parent": null,
+   "translation": [
+    0.528,
+    0.75,
+    -0.062
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.14781,
+    0,
+    0.98902
+   ],
+   "triangles": 120,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Tablet_Body": {
+   "parent": "Tablet_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 884,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_Screen": {
+   "parent": "Tablet_Root",
+   "translation": [
+    0.026,
+    0.0108,
+    0
+   ],
+   "triangles": 2,
+   "materials": [
+    "MAT_Tablet_Screen"
+   ]
+  },
+  "Tablet_Root": {
+   "parent": null,
+   "translation": [
+    -0.004,
+    0.75,
+    0.183
+   ],
+   "rotation_xyzw": [
+    0,
+    -0.06105,
+    0,
+    0.99813
+   ]
+  },
+  "Wall": {
+   "parent": null,
+   "translation": [
+    0,
+    1.35,
+    -0.62
+   ],
+   "triangles": 2,
+   "materials": [
+    "MAT_Wall"
+   ]
+  }
+ }
+}

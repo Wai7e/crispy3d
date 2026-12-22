@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
 
@@ -78,10 +78,13 @@
 
 <main>
 
-<!-- HERO -->
-<section class="hero" id="top">
+<!-- HERO — The Artist's Desk. The scene is js/desk/*, assets in assets/workstation/. Without WebGL the poster stays. -->
+<section class="hero hero--desk" id="top">
   <div class="hero__bg">
-    <img src="img/p3_001.webp" alt="" class="hero__img" fetchpriority="high">
+    <picture>
+      <source media="(max-aspect-ratio:82/100)" srcset="assets/workstation/crispy_workstation_poster_mobile.webp">
+      <img src="assets/workstation/crispy_workstation_poster.webp" alt="Artist's desk at night: a CRT monitor showing projects, a warm desk lamp, a control panel, a drawing tablet and a glass cube with water" class="hero__img" fetchpriority="high">
+    </picture>
     <canvas class="hero__gl" aria-hidden="true"></canvas>
     <div class="hero__veil"></div>
   </div>
@@ -105,6 +108,32 @@
         <a href="#contact" class="btn btn--ghost" data-magnetic><span>Start a project</span></a>
       </div>
     </div>
+  </div>
+
+  <!-- HTML twin of the 3D controls: same state, reachable from the keyboard and by screen readers -->
+  <div class="desk" hidden>
+    <span class="desk__hint" aria-hidden="true"></span>
+    <button class="desk__close glass" data-desk="close" aria-label="Step back from the monitor">✕</button>
+    <div class="desk__bar glass" role="group" aria-label="Project on the monitor">
+      <button data-desk="project_previous" aria-label="Previous project">‹</button>
+      <span class="desk__meta"><b class="desk__title"></b><i class="desk__count"></i></span>
+      <button data-desk="project_next" aria-label="Next project">›</button>
+      <a class="desk__case btn btn--sm" href="#work"><span>Open the case</span></a>
+    </div>
+    <div class="desk__tools" role="group" aria-label="Desk controls">
+      <button data-desk="focus">Look at the monitor</button>
+      <button data-desk="project_previous">Previous project</button>
+      <button data-desk="project_next">Next project</button>
+      <button data-desk="project_open">Show this project in the feed</button>
+      <button data-desk="monitor_power" aria-pressed="true">Monitor</button>
+      <button data-desk="lamp_toggle" aria-pressed="true">Lamp</button>
+      <button data-desk="material_render" data-value="render" aria-pressed="true">Render</button>
+      <button data-desk="material_clay" data-value="clay" aria-pressed="false">Clay</button>
+      <button data-desk="material_wireframe" data-value="wire" aria-pressed="false">Wireframe</button>
+      <button data-desk="sound" aria-pressed="false">Sound</button>
+    </div>
+    <button class="desk__reset" data-desk="reset" hidden>Tidy up the desk</button>
+    <span class="desk__live" aria-live="polite"></span>
   </div>
 
   <div class="hero__scroll" aria-hidden="true"><span></span></div>
@@ -462,9 +491,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=21"></script>
-<script src="js/common.js?v=21"></script>
-<script src="js/main.js?v=21"></script>
+<script src="js/data.js?v=23"></script>
+<script src="js/common.js?v=23"></script>
+<script src="js/main.js?v=23"></script>
 </body>
 </html>

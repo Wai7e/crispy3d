@@ -2,7 +2,6 @@
    Shared: helpers, liquid glass, scroll, cursor, nav, reveal, lightbox
    ============================================================ */
 const IMG = (n, t) => `img/${n}${t ? '_t' : ''}.webp`;
-const HERO_IMG = 'p3_001';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,6 +116,8 @@ function initCursor() {
     if (t.classList.contains('clay')) return set('is-drag', 'Reveal');
     set('is-link');
   });
+  // the 3D desk reports what is under the pointer
+  document.addEventListener('desk:hover', e => set(e.detail ? 'is-link' : ''));
 }
 
 /* ============================================================

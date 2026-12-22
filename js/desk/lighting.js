@@ -1,0 +1,111 @@
+/* ============================================================
+   Lighting: baked layers + one analytic lamp + the screen as a real light source
+   Light maps carry three independent layers in RGB (sqrt encoded):
+     R ambient (soft boxes) · G desk lamp · B monitor glow
+   Static meshes read them; movable meshes are lit analytically with the same units,
+   so nothing is ever lit twice.
+   ============================================================ */
+import * as T from '../vendor/three.bundle.min.js';
+import { LIGHT } from './config.js';
+
+const FAR = new T.Color(50, 50, 50);      // cleared depth: farther than anything on the desk
+const v3 = a => new T.Vector3(...a);
+
+export function createLighting(renderer, man, q) {
+  const lamp = man.lights.LGT_Lamp, bounce = man.lights.LGT_LampBounce;
+  const P = v3(lamp.position), D = v3(lamp.direction).normalize();
+
+  /* ---- shadow cameras: "dyn" sees only movable props (it darkens the baked lamp layer), "all" sees everything (it shades the props) */
+  const cam = new T.PerspectiveCamera(128, 1, .03, 3);
+  cam.position.copy(P); cam.up.set(0, 0, -1); cam.lookAt(P.clone().add(D)); cam.updateMatrixWorld();
+  const mkRT = () => new T.WebGLRenderTarget(q.shadow, q.shadow, { type: T.HalfFloatType, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false });
+  const rt = { dyn: mkRT(), all: mkRT() };
+  const depthMat = new T.ShaderMaterial({
+    side: T.DoubleSide, uniforms: { p: { value: P } },
+    vertexShader: 'varying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+    fragmentShader: 'varying vec3 w; uniform vec3 p; void main(){ gl_FragColor = vec4(distance(w, p), 0., 0., 1.); }',
+  });
+
+  const U = {
+    uLampPos: { value: P }, uLampDir: { value: D }, uLampCol: { value: v3(LIGHT.lamp).multiplyScalar(LIGHT.lampIntensity) }, uLamp: { value: 0 }, uLampSpread: { value: LIGHT.lampSpread },
+    uBouncePos: { value: v3(bounce.position) }, uBounceDir: { value: v3(bounce.direction) }, uBounceCol: { value: v3(LIGHT.bounce).multiplyScalar(bounce.energy_w / (Math.PI * Math.PI)) },
+    uAmb: { value: v3(LIGHT.ambient) }, uAmbLevel: { value: LIGHT.ambientLevel }, uLampTint: { value: v3(LIGHT.lamp) },
+    uShAll: { value: rt.all.texture }, uShDyn: { value: rt.dyn.texture }, uShMat: { value: new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse) }, uShTan: { value: Math.tan(64 * Math.PI / 180) },
+    uScrTex: { value: null }, uScrPos: { value: new T.Vector3() }, uScrN: { value: new T.Vector3() }, uScrX: { value: new T.Vector3() }, uScrY: { value: new T.Vector3() }, uScrSize: { value: new T.Vector2(.284, .213) }, uScr: { value: 0 },
+    uGlowCol: { value: v3([1, .43, .125]).multiplyScalar(6.5) }, uGlow: { value: 1 },
+    uTime: { value: 0 }, uWind: { value: 0 },
+    uWave: { value: new T.Vector4(0, 0, 0, 0) }, uModeFrom: { value: new T.Vector2() }, uModeTo: { value: new T.Vector2() },
+  };
+
+  /* ---- reflections: the same soft boxes Cycles used, captured once into a cube */
+  const env = new T.Scene(); env.background = new T.Color(.0085, .009, .0105);
+  const C = new T.Vector3(.05, .92, .05);
+  for (const [n, l] of Object.entries(man.lights)) {
+    if (l.type !== 'area' || n === 'LGT_LampBounce' || n === 'LGT_WallWash') continue;
+    const m = new T.Mesh(new T.PlaneGeometry(l.size[0], l.size[1]), new T.MeshBasicMaterial({ color: new T.Color(...l.color_linear).multiplyScalar(l.radiance), side: T.DoubleSide }));
+    const z = v3(l.direction).normalize(), x = v3(l.right).normalize(), y = new T.Vector3().crossVectors(z, x);
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); m.position.copy(v3(l.position)).sub(C); env.add(m);
+  }
+  const slab = new T.Mesh(new T.PlaneGeometry(4, 2.4), new T.MeshBasicMaterial({ color: new T.Color(.034, .021, .014) })); slab.rotation.x = -Math.PI / 2; slab.position.set(0, .75 - C.y, .6); env.add(slab);
+  const wall = new T.Mesh(new T.PlaneGeometry(5, 2.6), new T.MeshBasicMaterial({ color: new T.Color(.020, .0195, .020) })); wall.position.set(0, .4, -.67); env.add(wall);
+  const cubeRT = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+  const cc = new T.CubeCamera(.02, 12, cubeRT); cc.update(renderer, env);
+  const pm = new T.PMREMGenerator(renderer); const pmrem = pm.fromCubemap(cubeRT.texture).texture; pm.dispose();
+  env.traverse(o => o.geometry && (o.geometry.dispose(), o.material.dispose()));
+  U.uEnvCube = { value: cubeRT.texture };
+
+  let dirty = true;
+  return {
+    U, pmrem, cube: cubeRT.texture, invalidate: () => { dirty = true; }, lampPos: P,
+    setScreenFrame(pos, n, x, y) { U.uScrPos.value.copy(pos); U.uScrN.value.copy(n); U.uScrX.value.copy(x); U.uScrY.value.copy(y); },
+    renderShadows(scene, dynamic, statics) {
+      if (!dirty) return; dirty = false;
+      const was = scene.overrideMaterial, bg = scene.background, vis = new Map(), cc_ = renderer.getClearColor(new T.Color()), ca = renderer.getClearAlpha();
+      scene.traverse(o => { if (o.isMesh || o.isLine || o.isPoints) { vis.set(o, o.visible); } });
+      const pass = (target, set) => {
+        vis.forEach((v, o) => { o.visible = v && set.has(o); });
+        renderer.setRenderTarget(target); renderer.setClearColor(FAR, 1); renderer.clear(); renderer.render(scene, cam);
+      };
+      scene.overrideMaterial = depthMat; scene.background = null;
+      pass(rt.dyn, dynamic); pass(rt.all, new Set([...dynamic, ...statics]));
+      vis.forEach((v, o) => { o.visible = v; }); scene.overrideMaterial = was; scene.background = bg;
+      renderer.setClearColor(cc_, ca); renderer.setRenderTarget(null);
+    },
+    dispose() { rt.dyn.dispose(); rt.all.dispose(); cubeRT.dispose(); pmrem.dispose(); },
+  };
+}
+
+/* ---- GLSL shared by every lit material */
+export const GLSL = /* glsl */`
+uniform vec3 uLampPos, uLampDir, uLampCol, uBouncePos, uBounceDir, uBounceCol, uAmb, uLampTint, uScrPos, uScrN, uScrX, uScrY, uGlowCol;
+uniform float uLamp, uLampSpread, uAmbLevel, uShTan, uScr, uGlow, uTime;
+uniform vec2 uScrSize; uniform mat4 uShMat;
+uniform sampler2D uShAll, uShDyn, uScrTex;
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+float lampShadow(sampler2D m, vec3 wp){
+  vec4 c = uShMat * vec4(wp, 1.); if (c.w <= 0.) return 1.;
+  vec2 p = c.xy / c.w; if (max(abs(p.x), abs(p.y)) > .985) return 1.;
+  vec2 uv = p * .5 + .5; float d = distance(wp, uLampPos), a0 = ign(gl_FragCoord.xy) * 6.2832;
+  float k = .5 / (uShTan * c.w), bias = .0035 + .004 * dot(p, p);
+  float zs = 0., n = 0.;
+  for (int i = 0; i < 6; i++){ float a = a0 + float(i) * 2.399963, r = sqrt((float(i) + .5) / 6.) * .030 * k; float z = textureLod(m, uv + vec2(cos(a), sin(a)) * r, 0.).r; if (z < d - bias) { zs += z; n += 1.; } }
+  if (n < .5) return 1.;
+  float pen = clamp((d - zs / n) / (zs / n) * .030, .0012, .050) * k, s = 0.;
+  for (int i = 0; i < TAPS; i++){ float a = a0 + float(i) * 2.399963, r = sqrt((float(i) + .5) / float(TAPS)) * pen; s += step(d - bias, textureLod(m, uv + vec2(cos(a), sin(a)) * r, 0.).r); }
+  return s / float(TAPS);
+}
+// irradiance / PI, the unit the light maps use
+float lampE(vec3 wp, vec3 l, float d){ float c = max(dot(-l, uLampDir), 0.); return pow(c, uLampSpread) * smoothstep(.16, .34, c) / (d * d + .0006); }
+vec3 screenE(vec3 wp, vec3 n){
+  vec3 v = uScrPos - wp; float d2 = dot(v, v), d = sqrt(d2); v /= d;
+  float cl = max(dot(-v, uScrN), 0.), cs = max(dot(n, v) * .85 + .15, 0.);
+  return textureLod(uScrTex, vec2(.5), 9.).rgb * uScr * (uScrSize.x * uScrSize.y) * cl * cs / (3.1416 * d2 + .10);
+}
+vec3 screenMirror(vec3 wp, vec3 v, vec3 n, float rough){
+  vec3 r = reflect(-v, n); float dn = dot(r, uScrN); if (dn > -.02) return vec3(0.);
+  float t = dot(uScrPos - wp, uScrN) / dn; if (t < 0.) return vec3(0.);
+  vec3 h = wp + r * t - uScrPos; vec2 q = vec2(dot(h, uScrX), dot(h, uScrY)) / uScrSize;
+  float sp = rough * rough * t * 1.5 + .0015; vec2 e = sp / uScrSize, m = smoothstep(.5 + e, .5 - e, abs(q));
+  return textureLod(uScrTex, clamp(q + .5, 0., 1.), log2(max(1., sp / uScrSize.x * 1024.))).rgb * m.x * m.y * uScr;
+}
+`;

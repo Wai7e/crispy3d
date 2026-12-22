@@ -205,8 +205,8 @@ body.menu-open .nav__burger i:last-child{transform:translateY(-3.25px) rotate(-4
   margin-bottom:clamp(28px,4vw,48px);
 }
 .hero__title em{color:var(--accent);font-weight:400;letter-spacing:-.02em}
-.line{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
-.line>span{display:block;transform:translateY(110%);will-change:transform}
+.line{display:block;overflow:hidden;padding-bottom:.22em;margin-bottom:-.22em}
+.line>span{display:block;transform:translateY(125%);will-change:transform}
 .hero__bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
 .hero__sub{max-width:520px;color:var(--muted);font-size:clamp(15px,1.25vw,18px);line-height:1.6}
 .hero__cta{display:flex;gap:12px;flex-wrap:wrap}
@@ -230,7 +230,7 @@ section{padding-block:clamp(90px,12vw,170px)}
 .section-head__title{font-size:clamp(40px,6.4vw,96px);line-height:.98;letter-spacing:-.04em;font-weight:700}
 .section-head__title em{color:var(--accent)}
 .section-head__hint{color:var(--muted);font-size:14px;max-width:560px}
-[data-split] .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
+[data-split] .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.2em;margin-bottom:-.2em}
 [data-split] .w>span{display:inline-block;transform:translateY(110%)}
 
 /* ---------- works grid ---------- */
@@ -402,12 +402,6 @@ section{padding-block:clamp(90px,12vw,170px)}
    v5 additions — WebGL hero, process, quote, project page
    ============================================================ */
 
-/* ---------- hero canvas ---------- */
-.hero__gl{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s var(--ease)}
-.hero__gl.is-ready{opacity:1}
-.hero__img{transform:none}
-.hero__img.is-gl{opacity:0;transition:opacity 1.2s var(--ease) .2s}
-.hero__veil{z-index:1}
 
 /* ---------- process ---------- */
 .process{padding-top:0}
@@ -596,3 +590,82 @@ section{padding-block:clamp(90px,12vw,170px)}
 .variants__tabs .chip.is-active{background:rgba(226,195,155,.18);color:var(--accent)}
 .variants__badge{position:absolute;right:18px;top:18px;z-index:2;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;padding:9px 14px;border-radius:999px;background:rgba(7,7,8,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 @media (max-width:560px){ .variants__badge{display:none} }
+
+/* ============================================================
+   v6 — The Artist's Desk (WebGL hero)
+   ============================================================ */
+.hero--desk{align-items:flex-start;padding-block:0;height:100svh;min-height:560px;background:#070707}
+.hero--desk .hero__bg{overflow:hidden;touch-action:pan-y}
+.hero--desk .hero__img{transform:none;filter:none;object-position:62% 50%}
+.hero__gl{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.1s var(--ease);touch-action:pan-y;outline:0;-webkit-user-select:none;user-select:none}
+.hero.is-live .hero__gl{opacity:1}
+.hero--desk .hero__veil{z-index:1;pointer-events:none;background:
+  linear-gradient(180deg,rgba(7,7,8,.42),transparent 16%,transparent 84%,var(--bg) 100%),
+  radial-gradient(58% 62% at 8% 34%,rgba(7,7,8,.52),transparent 72%);transition:opacity .9s var(--ease)}
+.hero--desk .hero__content{max-width:none;padding-inline:max(var(--gutter),6.3vw);pointer-events:none;padding-top:clamp(96px,14.6svh,176px);transition:filter .7s var(--ease)}
+.hero--desk .hero__content a,.hero--desk .hero__content .chip{pointer-events:auto}
+.hero--desk .hero__eyebrow{margin-bottom:clamp(14px,2.4svh,26px)}
+.hero--desk .hero__title{font-size:clamp(38px,min(4.5vw,8.6svh),92px);line-height:1;letter-spacing:-.04em;margin-bottom:clamp(16px,3.1svh,34px)}
+.hero--desk .hero__title .line{padding-bottom:.14em;margin-bottom:-.14em}
+.hero--desk .hero__bottom{display:block}
+.hero--desk .hero__sub{max-width:min(440px,29vw);font-size:clamp(14px,1.02vw,17px);color:rgba(243,239,232,.70);margin-bottom:clamp(20px,3.4svh,36px)}
+.hero--desk .hero__cta .btn{height:48px;padding:0 24px}
+.hero--desk .hero__coords{pointer-events:none}
+/* close-up of the monitor: the text steps aside */
+.hero.is-focus .hero__content>*{opacity:0!important;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+.hero.is-focus .hero__scroll,.hero.is-focus .hero__coords,.hero.is-focus .hero__veil{opacity:0}
+.hero__content>*,.hero__scroll,.hero__coords{transition:opacity .6s}
+.desk{position:absolute;inset:0;z-index:3;pointer-events:none}
+.desk[hidden]{display:none}
+.desk button,.desk a{pointer-events:auto}
+.desk__hint{position:absolute;left:0;top:0;opacity:0;transition:opacity .25s;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--fg);white-space:nowrap;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+.desk__hint::first-line{line-height:1}
+.desk__hint{margin:34px 0 0 34px}
+.desk__hint.is-on{opacity:.92}
+.desk__close,.desk__bar{opacity:0;visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .5s}
+.hero.is-focus .desk__close,.hero.is-focus .desk__bar{opacity:1;visibility:visible;transition-delay:.45s,.45s,0s}
+.desk__close{position:absolute;right:var(--gutter);top:104px;width:48px;height:48px;border-radius:50%;font-size:15px}
+.desk__bar{position:absolute;left:50%;bottom:clamp(18px,3.4svh,38px);transform:translate(-50%,14px);display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;max-width:calc(100vw - 28px)}
+.hero.is-focus .desk__bar{transform:translate(-50%,0)}
+.desk__bar>button{width:42px;height:42px;border-radius:50%;font-size:24px;line-height:1;flex:none;transition:background .3s}
+.desk__bar>button:hover{background:rgba(255,255,255,.1)}
+.desk__meta{display:flex;align-items:baseline;gap:12px;padding:0 8px;min-width:0}
+.desk__title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk__count{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.desk__case{flex:none}
+/* keyboard panel: visually silent until it receives focus */
+.desk__tools{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(1100px,94vw);opacity:0;pointer-events:none}
+.desk__tools button{pointer-events:none;height:36px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(14,13,13,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.desk__tools:focus-within:has(:focus-visible){opacity:1}
+.desk__tools:focus-within:has(:focus-visible) button{pointer-events:auto}
+.desk__tools button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 0 0 1px rgba(226,195,155,.55)}
+.desk button:focus-visible,.desk a:focus-visible,.hero__cta a:focus-visible,.work:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.desk__reset{position:absolute;right:var(--gutter);bottom:58px;height:34px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted);background:rgba(10,10,10,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:color .3s}
+.desk__reset:hover{color:var(--fg)}
+.desk__reset[hidden]{display:none}
+.hero.is-focus .desk__reset{opacity:0;pointer-events:none}
+.desk__live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (hover:hover) and (pointer:fine){body.custom-cursor .hero__bg{cursor:none}}
+/* the card the monitor sent you to */
+.work.is-called .work__media{animation:called 2.1s var(--ease)}
+@keyframes called{0%,100%{box-shadow:0 0 0 0 rgba(226,195,155,0)}18%,60%{box-shadow:0 0 0 2px var(--accent),0 0 90px -10px rgba(226,195,155,.55)}}
+
+@media (max-width:1100px) and (min-aspect-ratio:82/100){.hero--desk .hero__sub{max-width:min(380px,38vw)}.hero--desk .hero__eyebrow .chip:last-child{display:none}}
+@media (max-aspect-ratio:82/100){
+  .hero--desk .hero__content{padding-inline:var(--gutter)}
+  .hero--desk .hero__img{object-position:50% 100%}
+  .hero--desk .hero__content{padding-top:clamp(84px,12svh,150px)}
+  .hero--desk .hero__title{font-size:clamp(34px,10.6vw,84px);margin-bottom:14px}
+  .hero--desk .hero__sub{max-width:min(560px,100%);font-size:clamp(13.5px,3.7vw,18px);line-height:1.5;margin-bottom:18px}
+  .hero--desk .hero__veil{background:linear-gradient(180deg,rgba(7,7,8,.66),rgba(7,7,8,.42) 40%,transparent 56%,transparent 90%,var(--bg) 100%)}
+  .hero--desk .hero__scroll{display:none}
+  .desk__close{top:88px}
+  .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.hero.is-focus .desk__bar{transform:none}
+  .desk__meta{flex:1;flex-direction:column;gap:0;align-items:center}.desk__title{max-width:42vw;font-size:14px}
+  .desk__reset{bottom:20px;right:14px}
+}
+@media (max-height:640px) and (min-aspect-ratio:82/100){.hero--desk .hero__eyebrow{display:none}.hero--desk .hero__sub{font-size:13px;line-height:1.45}.hero--desk .hero__cta .btn{height:42px;padding:0 18px;font-size:13px}}
+
+/* the header strip is wider than the pill it holds: let the lamp behind it be clicked */
+.nav{pointer-events:none}
+.nav>*{pointer-events:auto}

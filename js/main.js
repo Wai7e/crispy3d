@@ -6,8 +6,8 @@
    ============================================================ */
 function initPreloader() {
   const pre = $('.preloader'), num = $('.preloader__count span'), bar = $('.preloader__bar i');
-  const hero = new Image(); hero.src = IMG(HERO_IMG);
-  const heroLoaded = new Promise(res => { hero.onload = res; hero.onerror = res; setTimeout(res, 3500); });
+  const hero = $('.hero__img');
+  const heroLoaded = new Promise(res => { if (hero.complete) return res(); hero.onload = res; hero.onerror = res; setTimeout(res, 3500); });
   const o = { v: 0 };
   const tl = gsap.timeline();
   tl.to(o, { v: 100, duration: 1.7, ease: 'power2.inOut', onUpdate: () => { num.textContent = Math.round(o.v); bar.style.width = o.v + '%'; } });
@@ -22,121 +22,19 @@ function initPreloader() {
 }
 function heroIntro() {
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-  tl.fromTo('.hero__bg', { scale: 1.08 }, { scale: 1, duration: 2.6 }, 0)
+  tl.fromTo('.hero__bg', { scale: 1.06 }, { scale: 1, duration: 2.6, clearProps: 'transform' }, 0)
     .to('.hero__title .line > span', { y: 0, duration: 1.4, stagger: .12 }, .1)
     .fromTo('.nav', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 1 }, .4)
-    .add(() => $$('.hero [data-reveal]').forEach((el, i) => setTimeout(() => el.classList.add('is-in'), i * 120)), .5)
-    .add(() => heroGL && heroGL.burst(), 0);
+    .add(() => $$('.hero [data-reveal]').forEach((el, i) => setTimeout(() => el.classList.add('is-in'), i * 120)), .5);
 }
 
 /* ============================================================
-   WebGL hero — a wall of glass panes over the render (three.js)
-   Panes tilt toward the cursor, refract the image and catch a highlight.
+   WebGL hero — The Artist's Desk (js/desk/*). Loaded as a module, on top of the poster image.
    ============================================================ */
-let heroGL = null;
-function initHeroGL() {
-  const canvas = $('.hero__gl'), img = $('.hero__img');
-  if (!canvas || !window.THREE || reduced) return;
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); }
-  catch (e) { return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-
-  const uniforms = {
-    uTex: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uImg: { value: new THREE.Vector2(1, 1) },
-    uTime: { value: 0 }, uMouse: { value: new THREE.Vector2(.5, .5) }, uIntro: { value: 0 }, uScroll: { value: 0 },
-  };
-  const frag = `
-    precision highp float;
-    uniform sampler2D uTex; uniform vec2 uRes, uImg, uMouse; uniform float uTime, uIntro, uScroll;
-    varying vec2 vUv;
-    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    vec2 cover(vec2 uv){
-      float ra = uRes.x/uRes.y, ia = uImg.x/uImg.y; vec2 s = vec2(1.0);
-      if (ra > ia) s.y = ia/ra; else s.x = ra/ia;
-      return (uv - .5) * s + .5;
-    }
-    void main(){
-      vec2 uv = vUv; float asp = uRes.x/uRes.y;
-      float cols = 9.0; vec2 grid = vec2(cols, floor(cols / asp + .5));
-      vec2 id = floor(uv * grid);
-      vec2 c = (id + .5) / grid;                 // pane centre
-      vec2 local = fract(uv * grid) - .5;        // -0.5..0.5 inside pane
-      float rnd = hash(id);
-
-      // intro: panes settle from a random tilt, centre first
-      float dc = length((c - .5) * vec2(asp, 1.0));
-      float t = clamp((uIntro * 1.6 - dc * 0.9 - rnd * 0.25), 0.0, 1.0);
-      t = 1.0 - pow(1.0 - t, 3.0);
-      vec2 chaos = (vec2(hash(id + 1.7), hash(id + 3.1)) - .5) * 1.4 * (1.0 - t);
-
-      // cursor influence: nearer panes tilt more, plus a slow travelling wave
-      vec2 dm = (uMouse - c) * vec2(asp, 1.0); float dist = length(dm);
-      float infl = smoothstep(0.75, 0.0, dist);
-      vec2 tilt = normalize(dm + 1e-5) * infl * 0.55 + chaos;
-      tilt += vec2(sin(uTime * .6 + id.x * .9 + id.y * .4), cos(uTime * .5 + id.y * .8)) * 0.05;
-      tilt += (uv - .5) * uScroll * 0.6;
-
-      // refraction through the pane: whole-pane offset + slight lensing inside the pane
-      vec2 off = tilt * 0.035 + local * (length(tilt) * 0.05);
-      vec2 cuv = cover(uv + off);
-      vec3 col = texture2D(uTex, cuv).rgb;
-
-      // pane edge: rounded rectangle SDF → thin gap + bevel
-      vec2 q = abs(local) - vec2(0.5 - 0.06);
-      float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06;   // 0 at pane border, <0 inside
-      float gap = smoothstep(-0.012, 0.0, sd);            // dark gap between panes
-      float bevel = smoothstep(-0.11, -0.012, sd);        // brighter rim toward the edge
-      col *= 1.0 - gap * 0.55;
-      col += (1.0 - bevel) * 0.06;
-
-      // specular highlight from a light at the top-left, shaped by tilt
-      vec3 n = normalize(vec3(-tilt * 0.9, 1.0));
-      vec3 l = normalize(vec3(-0.35, 0.6, 0.72));
-      float spec = pow(max(dot(n, l), 0.0), 26.0);
-      col += spec * 0.28 * vec3(1.0, 0.96, 0.9);
-      // soft glow on panes under the cursor
-      col += infl * infl * 0.05;
-
-      // intro fade + vignette
-      col *= mix(0.0, 1.0, t);
-      float v = smoothstep(1.3, 0.35, length((uv - .5) * vec2(1.1, 1.0)));
-      col *= mix(0.6, 1.0, v);
-      gl_FragColor = vec4(col, 1.0);
-    }`;
-  const vert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`;
-  const scene = new THREE.Scene(), cam = new THREE.Camera();
-  scene.add(new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag })));
-
-  const resize = () => {
-    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
-    renderer.setSize(w, h, false); uniforms.uRes.value.set(w, h);
-  };
-  new THREE.TextureLoader().load(IMG(HERO_IMG), t => {
-    t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
-    uniforms.uImg.value.set(t.image.width, t.image.height); uniforms.uTex.value = t;
-    canvas.classList.add('is-ready'); img.classList.add('is-gl');
-    if (new URLSearchParams(location.search).has('shot')) uniforms.uIntro.value = 1;
-  });
-  resize(); addEventListener('resize', resize);
-
-  const tm = { x: .5, y: .5 };
-  const onMove = (cx, cy) => { const r = canvas.getBoundingClientRect(); tm.x = (cx - r.left) / r.width; tm.y = 1 - (cy - r.top) / r.height; };
-  addEventListener('mousemove', e => onMove(e.clientX, e.clientY), { passive: true });
-  addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-
-  let visible = true, introT = -1;
-  new IntersectionObserver(es => visible = es[0].isIntersecting).observe(canvas);
-  gsap.ticker.add((t) => {
-    if (!visible) return;
-    uniforms.uTime.value = t;
-    uniforms.uMouse.value.x = lerp(uniforms.uMouse.value.x, tm.x, .07);
-    uniforms.uMouse.value.y = lerp(uniforms.uMouse.value.y, tm.y, .07);
-    if (introT >= 0) uniforms.uIntro.value = Math.min(1, (t - introT) / 2.2);
-    uniforms.uScroll.value = Math.min(1, scrollY / innerHeight);
-    renderer.render(scene, cam);
-  });
-  heroGL = { burst: () => { introT = uniforms.uTime.value; } };
+function initDesk() {
+  import('./desk/index.js?v=23')
+    .then(m => m.mountDesk({ projects: PROJECTS, lenis, reduced }))
+    .catch(e => { console.warn('[desk]', e); $('.hero').classList.add('is-static'); });
 }
 
 /* ============================================================
@@ -150,7 +48,6 @@ function initFluid() {
 }
 function initHero() {
   gsap.to('.hero__content', { yPercent: 18, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.to('.hero__bg', { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   const t = $('#localTime');
   const tick = () => t.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tbilisi' });
   tick(); setInterval(tick, 15000);
@@ -383,7 +280,7 @@ initLiquid();
 initCursor();
 initGlassSheen();
 initHero();
-initHeroGL();
+initDesk();
 initFluid();
 initNav();
 buildWorks();
