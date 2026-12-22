@@ -84,7 +84,7 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
     else if (m === 'tablet' && (e.key === 'z')) A.tablet_undo(); else if (m === 'tablet' && e.key === 'e') A.tablet_eraser(); else if (m === 'tablet' && e.key === 'b') A.tablet_brush(); else return;
     e.preventDefault(); syncBars();
   });
-  if (lenis) lenis.on('scroll', ({ scroll }) => { if (mode() !== 'desk' && scroll > innerHeight * .22) focus('desk'); });
+  let lastY = scrollY; addEventListener('scroll', () => { const y = scrollY, down = y > lastY; lastY = y; if (down && mode() !== 'desk' && y > innerHeight * .22) focus('desk'); }, { passive: true });      // works with and without the smooth scroll
 
   /* ---- run only while visible */
   const sync = () => { seen && !document.hidden ? desk.start() : desk.stop(); };
