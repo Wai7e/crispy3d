@@ -198,7 +198,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   /* ---------- lightning ---------- */
   const bc = document.createElement('canvas'); bc.width = 256; bc.height = 512; const g2 = bc.getContext('2d'), boltTex = new T.CanvasTexture(bc); boltTex.generateMipmaps = false; boltTex.minFilter = T.LinearFilter; U.uBolt.value = boltTex;
   let hotT = [.24, .35]; const pickDir = () => { const i = hotT.length > 2 && rnd() < .5 ? 2 : 0; return hotT[i] + rnd() * (hotT[i + 1] - hotT[i]); };
-  let strikes = [], next = STORM.firstStrike, sheet = 3, lastStrike = -9, onThunder = () => {};
+  let wanted = null, strikes = [], next = STORM.firstStrike, sheet = 3, lastStrike = -9, onThunder = () => {};
   function paintBolt() {
     g2.globalCompositeOperation = 'source-over'; g2.fillStyle = '#000'; g2.fillRect(0, 0, 256, 512); g2.globalCompositeOperation = 'lighter'; g2.lineCap = g2.lineJoin = 'round';
     const line = (x, y, x1, y1, w, depth) => {
@@ -215,7 +215,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
     strikes.push({ t: clock, k: power * (.8 + rnd() * .4), bolt: !reduced }); onThunder(.5 + rnd() * 1.4, power); return true;
   }
   /** lightning somewhere behind the clouds: a slow faint glow, no bolt and no thunder */
-  function glimmer() { if (clock - lastStrike < 2.6) return; lastStrike = clock - .4; U.uFlash.value.x = .15 + rnd() * .75; U.uFlash.value.y = .45 + rnd() * .4; strikes.push({ t: clock, k: .10 + rnd() * .16, far: true }); }
+  function glimmer() { if (clock - lastStrike < 2.6) return; U.uFlash.value.x = .15 + rnd() * .75; U.uFlash.value.y = .45 + rnd() * .4; strikes.push({ t: clock, k: .10 + rnd() * .16, far: true }); }
   const level = { sky: 0, bolt: 0 };
   function lightning() {
     let s = 0, b = 0; strikes = strikes.filter(k => clock - k.t < 2.6);
@@ -264,7 +264,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
     material, mesh: drops, drops: D, view: rtOut, get level() { return level; }, get gust() { return gust; }, set onThunder(f) { onThunder = f; },
     /** the part of the pane this layout shows. x: metres, most of the water goes there; dir: view directions lightning may strike in; from, to: which direction outside appears at which direction of the view */
     setReach({ x, dir, from, to }) { hotA = clamp(x[0], X0, X0 + W - .1); hotB = clamp(x[1], hotA + .1, X0 + W); hotT = dir; map.y = to[0] - from[0] * map.x; map.z = to[1] - from[1] * map.x; },
-    strike, strikeAt(p, camera) { const d = p.clone().sub(camera.position); return strike(d.x / -d.z); },
+    strike, strikeAt(p, camera) { const d = p.clone().sub(camera.position), x = d.x / -d.z; if (!strike(x)) wanted = x; return true; },      // asked for right after another strike: it comes as soon as the pause is over
     /** cursor on the glass, world coordinates */
     wipeAt(p) {
       if (!p) { wx = null; return; } const n = wx ? Math.min(12, Math.ceil(Math.hypot(p.x - wx[0], p.y - wx[1]) / .008)) : 1;
@@ -273,6 +273,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
     update(dt, rate = 1) {
       const s = dt * rate; if (!reduced && s > 0) simulate(s); else if (reduced) clock += dt; U.uSt.value += reduced ? 0 : s;
       if (!reduced && rate > .2) { next -= dt; sheet -= dt; if (next < 0) { next = STORM.every[0] + rnd() * (STORM.every[1] - STORM.every[0]); strike(); } else if (sheet < 0) { sheet = STORM.sheet[0] + rnd() * (STORM.sheet[1] - STORM.sheet[0]); glimmer(); } }
+      if (wanted !== null && strike(wanted)) wanted = null;
       lightning(); upload(); keep(() => { paint(reduced ? 0 : s); draw(compose, rtOut); draw(rain, rtOut); });
     },
     dispose() { [rtOut, rtFog, rtTrail, rtBeads, night, fore, flash, sky, noise, boltTex].forEach(x => x.dispose()); [material, lens, beadMat, grow.material, dry.material, wipe.material, wipeT.material, segs.material, compose.material, rain.material].forEach(x => x.dispose()); [rainGeo, wipeGeo, segGeo, drops.geometry].forEach(x => x.dispose()); },
