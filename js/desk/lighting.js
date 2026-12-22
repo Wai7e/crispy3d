@@ -10,6 +10,7 @@ import { LIGHT } from './config.js';
 
 const FAR = new T.Color(50, 50, 50);      // cleared depth: farther than anything on the desk
 const v3 = a => new T.Vector3(...a);
+export const OUT = { x: -.12, y: -.24, w: 1.02, h: .68 };      // directions covered by the view outside: tangents, must match scripts/outside.py
 
 export function createLighting(renderer, man, q) {
   const lamp = man.lights.LGT_Lamp, bounce = man.lights.LGT_LampBounce;
@@ -35,7 +36,7 @@ export function createLighting(renderer, man, q) {
     uGlowCol: { value: v3([1, .43, .125]).multiplyScalar(6.5) }, uGlow: { value: 1 },
     uTime: { value: 0 },
     // the storm: written by storm.js, read by everything that is lit by the window or mirrors it
-    uCity: { value: null }, uSky: { value: null }, uBolt: { value: null }, uBoltR: { value: new T.Vector4(0, 0, 1, 1) }, uFlash: { value: new T.Vector4(.5, .8, 0, 0) }, uSt: { value: 0 }, uWin: { value: new T.Vector3() }, uLMKw: { value: null },
+    uOut: { value: null }, uOutL: { value: 0 }, uOutM: { value: new T.Vector3(1, 0, 0) }, uBolt: { value: null }, uBoltR: { value: new T.Vector4(0, 0, 1, 1) }, uFlash: { value: new T.Vector4(.5, .8, 0, 0) }, uSt: { value: 0 }, uWin: { value: new T.Vector3() }, uLMKw: { value: null },
     // the light under the water: written by fountain.js
     uLed: { value: new T.Vector3() }, uFnt: { value: new T.Vector3(0, -9, 0) },
     uWave: { value: new T.Vector4(0, 0, 0, 0) }, uModeFrom: { value: new T.Vector2() }, uModeTo: { value: new T.Vector2() },
@@ -84,7 +85,7 @@ export const GLSL = /* glsl */`
 uniform vec3 uLampPos, uLampDir, uLampCol, uBouncePos, uBounceDir, uBounceCol, uAmb, uLampTint, uScrPos, uScrN, uScrX, uScrY, uGlowCol;
 uniform float uLamp, uLampSpread, uAmbLevel, uShTan, uScr, uGlow, uTime;
 uniform vec2 uScrSize; uniform mat4 uShMat;
-uniform sampler2D uShAll, uShDyn, uScrTex, uCity, uSky, uBolt, uLMKw; uniform vec4 uFlash, uBoltR; uniform vec3 uWin, uLed, uFnt; uniform float uSt;
+uniform sampler2D uShAll, uShDyn, uScrTex, uOut, uLMKw; uniform vec4 uFlash; uniform float uOutL; uniform vec3 uOutM; uniform vec3 uWin, uLed, uFnt; uniform float uSt;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 float lampShadow(sampler2D m, vec3 wp){
   vec4 c = uShMat * vec4(wp, 1.); if (c.w <= 0.) return 1.;
@@ -112,21 +113,8 @@ vec3 screenMirror(vec3 wp, vec3 v, vec3 n, float rough){
   float sp = rough * rough * t * 1.5 + .0015; vec2 e = sp / uScrSize, m = smoothstep(.5 + e, .5 - e, abs(q));
   return textureLod(uScrTex, clamp(q + .5, 0., 1.), log2(max(1., sp / uScrSize.x * 1024.))).rgb * m.x * m.y * uScr;
 }
-/* the night outside, looked up by view direction: t = (x, y) / -z of the ray. lod blurs it */
-float rainFall(vec2 t, float s, float v){ t.x += t.y * .16; vec2 c = vec2(t.x * s, t.y * s * .055 + uSt * v); vec2 i = floor(c), f = fract(c); float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); f.x += (h - .5) * .7; return smoothstep(.34, 0., abs(f.x - .5)) * smoothstep(0., .5, f.y) * smoothstep(1., .6, f.y) * step(.62, h); }
-vec3 outside(vec2 t, float lod, float detail){
-  vec2 u = (t - vec2(-.35, -.42)) / vec2(1.30, .8667); vec3 c = textureLod(uCity, u, lod).rgb; c *= c * c * 9.;
-  float l2 = max(lod - 1., 0.); vec3 s = textureLod(uSky, u, l2).rgb; float cl = textureLod(uSky, u + vec2(uSt * .0016, 0.), l2).r * (1. - s.g);
-  vec2 tg = u * vec2(48., 32.), ti = floor(tg), tf = tg - ti; float th = fract(sin(dot(ti, vec2(41.3, 289.1))) * 43758.5453);      // some of the lights flicker in the rain
-  c *= 1. - .42 * s.g * step(.45, th) * 16. * tf.x * (1. - tf.x) * tf.y * (1. - tf.y) * (.5 + .5 * sin(uSt * (1.2 + th * 6.) + th * 61.));
-  vec2 d = (u - uFlash.xy) * vec2(1.5, 1.); float fall = 1. / (1. + dot(d, d) * 8.);
-  c += vec3(.60, .72, 1.) * uFlash.z * ((cl * cl * 1.6 + .05) * fall * (1. - s.g) + s.g * .035);
-  if (detail > 0.) {
-    vec2 b = (u - uBoltR.xy) / uBoltR.zw; if (uFlash.w > .002 && min(b.x, b.y) > 0. && max(b.x, b.y) < 1.) c += vec3(.80, .88, 1.) * uFlash.w * textureLod(uBolt, b, 0.).r * (1. - s.g);
-    float r = rainFall(t, 95., 5.2) * .6 + rainFall(t + 3.7, 58., 6.4); c += r * (vec3(.0105, .0100, .0105) + vec3(.10, .12, .16) * uFlash.z * fall) * detail;
-  }
-  return c;
-}
+/* the storm outside, looked up by view direction: t = (x, y) / -z of the ray. lod blurs it; storm.js draws the texture every frame */
+vec3 outside(vec2 t, float lod, float detail){ return textureLod(uOut, (t * uOutM.x + uOutM.yz - vec2(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)})) / vec2(${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}), max(lod + uOutL, 0.)).rgb; }
 const vec4 WINR = vec4(-.155, 1.785, .770, 2.085); const vec3 WINL = vec3(.215, .445, -.868);
 /* the window as a mirror image in glossy things; the monitor stands in the way of part of it */
 vec3 windowMirror(vec3 wp, vec3 v, vec3 n, float rough){

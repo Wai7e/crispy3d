@@ -34,7 +34,10 @@ export const CRT = {
 export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1150, fountain: { yaw: -10, pitch: 15, minYaw: -12, maxYaw: 66, maxPitch: 40 } };
 
 // The storm outside. cityLight is what the window throws into the room between flashes; flash* scale the lightning.
-export const STORM = { rain: 26, firstStrike: 5.5, every: [11, 24], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 11 };
+// rain: drops per second on the whole pane at a normal wind; runFrom: radius (m) a drop starts running at; shed: radius lost per metre; dry, fogBack, beadsBack: seconds
+export const STORM = { rain: 150, runFrom: .0037, shed: .0046, dry: 2.6, firstStrike: 5.5, every: [9, 18], sheet: [3, 7], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 7,
+  zoom: 1.5, // the view is wider than a real window would show: more of the river fits beside the monitor. reach: see storm.setReach
+  reach: { desktop: { x: [.42, .98], dir: [.24, .35, -.04, .15], from: [.295, -.02], to: [.262, .008] }, phone: { x: [-.12, .62], dir: [-.02, .20], from: [.09, .08], to: [.17, .075] } } };
 
 // Tabletop fountain. gravity is reduced on purpose: the jets read as a big fountain filmed from afar.
 export const FOUNTAIN = {
@@ -50,18 +53,18 @@ export const TABLET = {
   size: [1400, 982], colors: ['#ffe2ba', '#ff8a5c', '#ff5470', '#7fd0ff', '#7ff0c4', '#f4f1ea'], sizes: [1.5, 60], size0: 5, maxOps: 600,
 };
 
-export const DRAG = { lift: .022, stiffness: 14, tilt: .55, bounds: { x: [-.84, .92], z: [-.34, .36] } };
+export const DRAG = { lift: .022, stiffness: 14, tilt: .55, bounds: { x: [-.86, .94], z: [-.36, .388] } };
 
 // Portrait phones: the wide composition cannot fit, so the control panels come round to the front of the monitor.
 export const PORTRAIT = {
-  Panel_Root: { p: [.020, .75, .228], ry: 4 }, PanelMode_Root: { p: [.258, .75, .246], ry: -14 }, Dial_Root: { p: [-.190, .75, .225], ry: 0 }, Contact_Root: { p: [.112, .7503, .338], ry: -5 },
+  Panel_Root: { p: [.020, .75, .228], ry: 4 }, PanelMode_Root: { p: [.274, .75, .246], ry: -14 }, Dial_Root: { p: [-.190, .75, .225], ry: 0 }, Contact_Root: { p: [.112, .7503, .338], ry: -5 },
   hide: ['Tablet_Root', 'Prop_Pencil', 'Prop_Mug', 'Prop_Notebook'],
 };
 
 export const QUALITY = {
-  high: { idleFps: 62, dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 896, shadow: 1536, taps: 12, mobileAssets: false, storm: { res: 1280, drops: 420, beads: 1500, tile: 2048 }, fountain: { count: 9000, res: 1408, blur: 13, passes: 2 } },
-  medium: { idleFps: 60, start: .85, dpr: 1.5, maxPixels: 2.0e6, msaa: 4, bloom: true, refract: 420, shadow: 1024, taps: 9, mobileAssets: false, storm: { res: 896, drops: 280, beads: 1400, tile: 1024 }, fountain: { count: 5200, res: 768, blur: 8, passes: 2 } },
-  low: { idleFps: 31, start: .7, lite: true, dpr: 1.25, maxPixels: 1.0e6, msaa: 2, bloom: false, refract: 256, shadow: 768, taps: 6, mobileAssets: true, storm: { res: 640, drops: 160, beads: 1100, tile: 768 }, fountain: { count: 2600, res: 448, blur: 4, passes: 1 } },
+  high: { idleFps: 62, dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 896, shadow: 1536, taps: 12, mobileAssets: false, storm: { view: 1536, rain: 2600, res: 1400, drops: 760, streams: 6, beads: 620, tile: 2048 }, fountain: { count: 9000, res: 1408, blur: 13, passes: 2 } },
+  medium: { idleFps: 60, start: .85, dpr: 1.5, maxPixels: 2.0e6, msaa: 4, bloom: true, refract: 420, shadow: 1024, taps: 9, mobileAssets: false, storm: { view: 1024, rain: 1400, res: 1024, drops: 560, streams: 5, beads: 620, tile: 1024 }, fountain: { count: 5200, res: 768, blur: 8, passes: 2 } },
+  low: { idleFps: 31, start: .7, lite: true, dpr: 1.25, maxPixels: 1.0e6, msaa: 2, bloom: false, refract: 256, shadow: 768, taps: 6, mobileAssets: true, storm: { view: 640, rain: 520, res: 704, drops: 300, streams: 3, beads: 620, tile: 768 }, fountain: { count: 2600, res: 448, blur: 4, passes: 1 } },
 };
 
 export const HINTS = {

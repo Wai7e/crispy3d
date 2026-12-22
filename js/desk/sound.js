@@ -1,7 +1,7 @@
 /* Optional sounds, off until the visitor turns them on. Rain and thunder are recordings (audio/*.mp3, fetched only then), keys and water are synthesised.
    If a recording cannot be loaded, a synthesised one takes its place. */
-const DIR = new URL('../../audio/', import.meta.url).href, LOOP = [.16, 36.16];                      // rain.mp3 is a 36 s period with spare ends: any window of that length loops without a seam
-const LEVEL = { rain: .62, thunder: .5, far: 1.15 };
+const DIR = new URL('../../audio/', import.meta.url).href, LOOP = [.11, 60.11];                      // rain.mp3 is a 60 s period with spare ends: any window of that length loops without a seam
+const LEVEL = { rain: .34, thunder: .5, far: 1.15 };                                                 // rain: heard at about 40 % of the recording's own level
 export function createSound(state) {
   let ctx, bed = null, awake = true; const on = () => state.get('soundEnabled'), R = Math.random;
   let out;                                                                                // one bus with a limiter: thunder over rain must never clip

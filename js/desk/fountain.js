@@ -117,13 +117,14 @@ export function createFountain(renderer, light, pipe, nodes, q, { reduced }) {
         vec3 toL = uLampPos - W; float dL = length(toL); toL /= dL; float eL = lampE(W, toL, dL);
         vec3 R = reflect(-V, wn), Rf = refract(-V, wn, 1. / 1.33);
         vec3 bg = texture2D(uRef, clamp(v + n.xy * (.040 + .022 * t) * vec2(1., 1.), .002, .998)).rgb;
+        float core = smoothstep(.25, 1.3, t) * nv;                                      // clear water: dark where it is thick, bright along the edges
         vec3 refl = textureLod(uEnvCube, R, 1.2).rgb * uAmbLevel; if (R.z < -.05) refl += outside(R.xy / -R.z, 2.2, 0.) * 1.1;
         vec3 thru = textureLod(uEnvCube, Rf, 1.6).rgb * uAmbLevel; if (Rf.z < -.05) thru += outside(Rf.xy / -Rf.z, 1.6, 0.);
         float gl = pow(max(dot(R, toL), 0.), 240.) * 2.4 + pow(max(dot(Rf, toL), 0.), 26.) * .55 + pow(max(dot(R, toL), 0.), 14.) * .10;
         vec3 lampC = uLampCol * uLamp * eL; float y = W.y - uFnt.y - .049;
         // the lamps sit under the jets: light travels up inside them and leaks where the surface is broken
-        vec3 ledC = uLed * (exp(-y * 13.) * .92 + .08) * (.035 + .34 * foam + .50 * pow(1. - nv, 2.) + .035 * t);
-        vec3 col = mix(bg * vec3(.93, .97, 1.), thru * .75 + bg * .35, .42) * (1. - Fr) + refl * Fr * 1.4 + lampC * gl + ledC;
+        vec3 ledC = uLed * (exp(-y * 20.) * .95 + .035) * (.020 + .38 * foam + .34 * pow(1. - nv, 2.6) + .020 * t);
+        vec3 col = mix(bg * vec3(.94, .97, 1.), thru * .75 + bg * .30, .36) * (1. - Fr) * (1. - .30 * core) + refl * Fr * 1.7 + lampC * min(gl, 1.6) + ledC;
         vec3 white = lampC * (.30 + .70 * max(dot(wn, toL) * .6 + .4, 0.)) * .95 + vec3(.030, .032, .036) * uAmbLevel + winE(W, wn) * .9 + screenE(W, wn) * .8 + uLed * .10 * (exp(-y * 11.) + .12);
         col = mix(col, white, foam * .55); col += uWin * (.05 + .25 * Fr);
         float wd = distance(W, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); vec3 clay = vec3(.46, .45, .435) * (lampC * max(dot(wn, toL), 0.) * 1. + vec3(.075, .076, .08) * (.55 + .45 * wn.y) * uAmbLevel + screenE(W, wn));

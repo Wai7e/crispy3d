@@ -346,7 +346,7 @@
    "B": "monitor glow for a uniform screen of radiance 1, tint with the average screen colour"
   },
   "scales": {
-   "win": 0.5954763293266296,
+   "win": 0.5954771041870117,
    "lmS": [
     1.6,
     4.0,
@@ -357,7 +357,7 @@
     4.0,
     0.12
    ],
-   "decal_glow": 0.3233432963490486
+   "decal_glow": 0.3228575438261032
   },
   "lightning": {
    "static": "textures/lmS_w.jpg",
@@ -419,20 +419,21 @@
    "z": -0.62,
    "glass_z": -0.67
   },
-  "plate": {
-   "texture": "textures/city.webp",
-   "encoding": "(texel/255)^3 * 9",
+  "outside": {
    "tan_x": [
-    -0.35,
-    0.95
+    -0.12,
+    0.9
    ],
    "tan_y": [
-    -0.42,
-    0.4467
+    -0.24,
+    0.44
    ],
-   "horizon": -0.055
-  },
-  "sky": "textures/sky.jpg: R clouds, G ground and trees, B twinkle id"
+   "shore": -0.0424,
+   "night": "textures/out_night.webp: far bank at night, (texel/255)^3 * 9",
+   "fore": "textures/out_fore.webp: street lamp and trees at night, same encoding, straight alpha",
+   "flash": "textures/out_flash.jpg: lit by lightning, (texel/255)^2: R far bank, G lamp and trees, B 1 where the wind moves things",
+   "sky": "textures/out_sky.jpg: R clouds, G land"
+  }
  },
  "fountain": {
   "root": "Fountain_Root",
@@ -830,20 +831,20 @@
    "shape": "box",
    "footprint": [
     [
-     -0.4023,
-     0.1087
+     -0.4323,
+     0.1027
     ],
     [
-     -0.14865,
-     0.0431
+     -0.17865,
+     0.0371
     ],
     [
-     -0.1817,
-     -0.0847
+     -0.2117,
+     -0.0907
     ],
     [
-     -0.43535,
-     -0.0191
+     -0.46535,
+     -0.0251
     ]
    ],
    "y": [
@@ -881,19 +882,19 @@
    "footprint": [
     [
      -0.22046,
-     0.28841
+     0.31441
     ],
     [
      0.18053,
-     0.33764
+     0.36364
     ],
     [
      0.21246,
-     0.07759
+     0.10359
     ],
     [
      -0.18853,
-     0.02836
+     0.05436
     ]
    ],
    "y": [
@@ -905,19 +906,19 @@
    "shape": "box",
    "footprint": [
     [
-     -0.10424,
+     -0.14824,
      0.04263
     ],
     [
-     -0.01337,
+     -0.05737,
      0.02824
     ],
     [
-     -0.02776,
+     -0.07176,
      -0.06263
     ],
     [
-     -0.11863,
+     -0.16263,
      -0.04824
     ]
    ],
@@ -1137,7 +1138,7 @@
    "translation": [
     0.00394,
     0.7625,
-    0.18397
+    0.20997
    ]
   },
   "Anchor_TabletFocus": {
@@ -1145,7 +1146,7 @@
    "translation": [
     -0.0247,
     1.2825,
-    0.41722
+    0.44322
    ]
   },
   "Books_Stack": {
@@ -1436,7 +1437,7 @@
   "Demo_Root": {
    "parent": null,
    "translation": [
-    -0.066,
+    -0.11,
     0.7998,
     -0.01
    ],
@@ -1598,7 +1599,7 @@
     0,
     0
    ],
-   "triangles": 8556,
+   "triangles": 8552,
    "materials": [
     "MAT_Static"
    ]
@@ -1760,9 +1761,9 @@
   "Panel_Root": {
    "parent": null,
    "translation": [
-    -0.292,
+    -0.322,
     0.75,
-    0.012
+    0.006
    ],
    "rotation_xyzw": [
     0,
@@ -1980,7 +1981,7 @@
    "translation": [
     0.046,
     0.7681,
-    0.205
+    0.231
    ],
    "rotation_xyzw": [
     0.36878,
@@ -1996,7 +1997,7 @@
   "Stone_Plinth": {
    "parent": null,
    "translation": [
-    -0.066,
+    -0.11,
     0.75,
     -0.01
    ],
@@ -2006,7 +2007,7 @@
     0,
     0.99692
    ],
-   "triangles": 147,
+   "triangles": 146,
    "materials": [
     "MAT_Static"
    ]
@@ -2018,7 +2019,7 @@
     0,
     0
    ],
-   "triangles": 1544,
+   "triangles": 1716,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2222,7 +2223,7 @@
     0.0125,
     0
    ],
-   "triangles": 2238,
+   "triangles": 2248,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2246,7 +2247,7 @@
     0,
     0
    ],
-   "triangles": 893,
+   "triangles": 895,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2256,7 +2257,7 @@
    "translation": [
     -0.004,
     0.75,
-    0.183
+    0.209
    ],
    "rotation_xyzw": [
     0,

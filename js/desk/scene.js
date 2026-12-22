@@ -2,7 +2,7 @@
    HeroScene — loads the workstation, wires every object to the shared state, runs the frame loop
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
-import { ASSETS, LIGHT, PORTRAIT, CAMERA, FOUNTAIN, HINTS } from './config.js';
+import { ASSETS, LIGHT, PORTRAIT, CAMERA, FOUNTAIN, STORM, HINTS } from './config.js';
 import { createTweens, clamp, damp, ease } from './state.js';
 import { createLighting } from './lighting.js';
 import { litMaterial, wireMaterial, createDeskBuffer } from './materials.js';
@@ -27,9 +27,9 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) throw new Error('no float render targets');
   const sfx = q.mobileAssets ? '_m' : '';
   const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
-  const [gltf, man, lmS, lmK, lmSw, lmKw, city, sky, dec, sketch] = await Promise.all([
+  const [gltf, man, lmS, lmK, lmSw, lmKw, night, fore, flash, sky, dec, sketch] = await Promise.all([
     loader.loadAsync(ASSETS + (q.mobileAssets ? 'crispy_workstation_mobile.glb' : 'crispy_workstation_desktop.glb')), fetch(ASSETS + 'crispy_workstation_manifest.json').then(r => r.json()),
-    tex(`lmS${sfx}.jpg`), tex(`lmK${sfx}.jpg`), tex(`lmS_w${sfx}.jpg`), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex('city.webp', { flip: true, mip: true }), tex('sky.jpg', { flip: true, mip: true }), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp').catch(() => null),
+    tex(`lmS${sfx}.jpg`), tex(`lmK${sfx}.jpg`), tex(`lmS_w${sfx}.jpg`), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex(`out_night${sfx}.webp`, { flip: true, mip: true }), tex(`out_fore${sfx}.webp`, { flip: true, mip: true }), tex(`out_flash${sfx}.jpg`, { flip: true, mip: true }), tex(`out_sky${sfx}.jpg`, { flip: true, mip: true }), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp').catch(() => null),
   ]);
 
   let need = 3;                                                                     // frames still to draw when idle in reduced-motion mode
@@ -41,7 +41,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   const light = createLighting(renderer, man, q), U = light.U, tw = createTweens(), sound = createSound(state);
   U.uGlow.value = man.lightmaps.decal_glow_level ?? 1;
   const desk = createDeskBuffer(renderer, dec, man.lightmaps.scales.decal_glow, TILES);
-  const pipe = createPipeline(renderer, q), crt = createCRT(renderer, projects, U, { reduced }), storm = createStorm(renderer, light, { city, sky }, q, { reduced }), fountain = createFountain(renderer, light, pipe, nodes, q, { reduced });
+  const pipe = createPipeline(renderer, q), crt = createCRT(renderer, projects, U, { reduced }), storm = createStorm(renderer, light, { night, fore, flash, sky }, q, { reduced }), fountain = createFountain(renderer, light, pipe, nodes, q, { reduced });
   U.uLMKw.value = lmKw; storm.onThunder = (d, p) => sound.thunder(d, p); scene.add(storm.mesh, fountain.water, fountain.dots);
   const rig = createRig(anchors, man.camera.desktop.vfov_deg, { reduced });
 
@@ -271,8 +271,8 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     if (rig.portrait !== wasPortrait) {
       wasPortrait = rig.portrait;
       for (const n in homeT) { const o = nodes[n], c = PORTRAIT[n]; if (wasPortrait) { o.position.set(...c.p); o.rotation.set(0, c.ry * Math.PI / 180, 0); } else { o.position.copy(homeT[n].p); o.quaternion.copy(homeT[n].q); } }
-      for (const n of PORTRAIT.hide) if (nodes[n]) nodes[n].visible = !wasPortrait;
-      gltf.scene.updateMatrixWorld(true); touchShadows();
+      for (const n of PORTRAIT.hide) if (nodes[n]) nodes[n].visible = !wasPortrait; storm.setReach(STORM.reach[wasPortrait ? 'phone' : 'desktop']);
+      gltf.scene.updateMatrixWorld(true); phys.relayout(); touchShadows();
     }
     invalidate();
   }
