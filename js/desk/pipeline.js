@@ -1,5 +1,5 @@
 /* ============================================================
-   Frame: refraction copy → HDR scene (MSAA) → bloom → AgX, vignette, grain
+   Frame: refraction copy → HDR scene (MSAA) → optional close-up layer over a blurred room → bloom → AgX, vignette, grain
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
 import { LOOK } from './config.js';
@@ -48,30 +48,41 @@ export function createPipeline(renderer, q) {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mOut); quad.frustumCulled = false; const sc = new T.Scene(); sc.add(quad); const cam = new T.Camera();
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(sc, cam); };
 
-  /* refraction copy: a tight camera crop around the cube, so it is sharp and almost everything else is culled */
-  const rcam = new T.PerspectiveCamera(), rmat = { value: new T.Matrix4() }, a = new T.Vector3();
+  /* close-up layer: room → blur chain → composite → card on top, all in one MSAA target */
+  let front = null, soft = []; const mSoft = mk(/* glsl */`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, r = sqrt((float(i) + .5) / 12.) * 2.6; c += min(texture2D(t, v + vec2(cos(a), sin(a)) * r * px).rgb, vec3(10.)); } gl_FragColor = vec4(c / 12., 1.); }`, { t: { value: null }, px });
+  const mComp = mk('varying vec2 v; uniform sampler2D t, b; uniform float k; void main(){ vec3 a = texture2D(t, v).rgb, s = texture2D(b, v).rgb; gl_FragColor = vec4(mix(a, s, smoothstep(0., .55, k)) * mix(1., .50, k), 1.); }', { t: { value: main.texture }, b: { value: null }, k: { value: 0 } }); let fw = 4, fh = 4;
+  function closeup(scene, camera, k) {
+    front ||= hdr(fw, fh, { depthBuffer: true, samples: q.msaa }); if (front.width !== fw || front.height !== fh) front.setSize(fw, fh); if (!soft.length) soft = [hdr(4, 4), hdr(4, 4), hdr(4, 4)];
+    let src = main; soft.forEach((s, i) => { const d = [4, 8, 8][i], x = Math.max(2, fw / d | 0), y = Math.max(2, fh / d | 0); if (s.width !== x || s.height !== y) s.setSize(x, y); mSoft.uniforms.t.value = src.texture; px.value.set(1 / x, 1 / y); pass(mSoft, s); src = s; });
+    mComp.uniforms.b.value = src.texture; mComp.uniforms.k.value = k; pass(mComp, front);
+    const bg = scene.background, ac = renderer.autoClear; scene.background = null; renderer.autoClear = false; renderer.clearDepth(); camera.layers.set(1); renderer.render(scene, camera); camera.layers.set(0); scene.background = bg; renderer.autoClear = ac; return front;
+  }
+
+  /* refraction copy: a tight camera crop around the fountain, so it is sharp and almost everything else is culled */
+  const rcam = new T.PerspectiveCamera(), rmat = { value: new T.Matrix4() }, a = new T.Vector3(), crop = new T.Vector4();
   function refraction(scene, camera, centre, radius, hide, w, h) {
     a.copy(centre).project(camera); const d = camera.position.distanceTo(centre), r = radius / (d * Math.tan(camera.fov * Math.PI / 360)) * h / 2;      // px
-    if (a.z > 1 || Math.abs(a.x) > 1.4 || Math.abs(a.y) > 1.4) return;
+    if (a.z > 1 || a.z < -1 || Math.abs(a.x) - r * 2 / w > 1 || Math.abs(a.y) - r * 2 / h > 1) return null;
     const sx = a.x + camera.projectionMatrix.elements[8], sy = a.y + camera.projectionMatrix.elements[9];      // undo the lens shift, setViewOffset rebuilds the matrix without it
     rcam.copy(camera, false); rcam.setViewOffset(w, h, (sx * .5 + .5) * w - r, (.5 - sy * .5) * h - r, r * 2, r * 2); rcam.updateMatrixWorld();
     const vis = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; });
     renderer.setRenderTarget(refr); renderer.render(scene, rcam); hide.forEach((o, i) => { o.visible = vis[i]; });
-    rmat.value.multiplyMatrices(rcam.projectionMatrix, rcam.matrixWorldInverse);
+    rmat.value.multiplyMatrices(rcam.projectionMatrix, rcam.matrixWorldInverse); crop.set(a.x, a.y, r * 2 / w, r * 2 / h); return rcam;
   }
   return {
-    main, refr: { texture: refr.texture, matrix: rmat }, refraction, out: mOut.uniforms,
-    size(w, h) { main.setSize(w, h); let x = w, y = h; for (let i = 0; i < LV; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); down[i].setSize(x, y); if (up[i]) up[i].setSize(x, y); } mOut.uniforms.res.value.set(w, h); },
-    render(scene, camera, time) {
-      renderer.setRenderTarget(main); renderer.render(scene, camera);
+    main, refr: { texture: refr.texture, matrix: rmat }, refraction, crop, out: mOut.uniforms,
+    size(w, h) { fw = w; fh = h; main.setSize(w, h); let x = w, y = h; for (let i = 0; i < LV; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); down[i].setSize(x, y); if (up[i]) up[i].setSize(x, y); } mOut.uniforms.res.value.set(w, h); },
+    /** near: 0…1, how far the object on layer 1 has come forward */
+    render(scene, camera, time, near = 0) {
+      renderer.setRenderTarget(main); renderer.render(scene, camera); const pic = near > .001 ? closeup(scene, camera, near) : main; mOut.uniforms.t.value = pic.texture;
       if (LV) {
-        let src = main;
+        let src = pic;
         for (let i = 0; i < LV; i++) { mDown.uniforms.t.value = src.texture; mDown.uniforms.cut.value = i ? 0 : LOOK.bloomThreshold; px.value.set(1 / src.width, 1 / src.height); pass(mDown, down[i]); src = down[i]; }
         for (let i = LV - 2; i >= 0; i--) { mUp.uniforms.t.value = src.texture; mUp.uniforms.b.value = down[i].texture; px.value.set(.5 / src.width, .5 / src.height); pass(mUp, up[i]); src = up[i]; }
         mOut.uniforms.b.value = src.texture;
       }
       mOut.uniforms.time.value = time; pass(mOut, null);
     },
-    dispose() { [main, refr, ...down, ...up].forEach(r => r.dispose()); [mDown, mUp, mOut].forEach(m => m.dispose()); },
+    dispose() { [main, refr, ...down, ...up, ...soft, ...(front ? [front] : [])].forEach(r => r.dispose()); [mDown, mUp, mOut, mSoft, mComp].forEach(m => m.dispose()); },
   };
 }

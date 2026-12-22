@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
 
@@ -83,7 +83,7 @@
   <div class="hero__bg">
     <picture>
       <source media="(max-aspect-ratio:82/100)" srcset="assets/workstation/crispy_workstation_poster_mobile.webp">
-      <img src="assets/workstation/crispy_workstation_poster.webp" alt="Artist's desk at night: a CRT monitor showing projects, a warm desk lamp, a control panel, a drawing tablet and a glass cube with water" class="hero__img" fetchpriority="high">
+      <img src="assets/workstation/crispy_workstation_poster.webp" alt="Artist's desk at night: a CRT monitor showing projects, a small running fountain, a warm desk lamp, a drawing tablet and a business card, with a thunderstorm over the city behind the window" class="hero__img" fetchpriority="high">
     </picture>
     <canvas class="hero__gl" aria-hidden="true"></canvas>
     <div class="hero__veil"></div>
@@ -113,15 +113,41 @@
   <!-- HTML twin of the 3D controls: same state, reachable from the keyboard and by screen readers -->
   <div class="desk" hidden>
     <span class="desk__hint" aria-hidden="true"></span>
-    <button class="desk__close glass" data-desk="close" aria-label="Step back from the monitor">✕</button>
-    <div class="desk__bar glass" role="group" aria-label="Project on the monitor">
+    <button class="desk__close glass" data-desk="close" aria-label="Step back to the desk">✕</button>
+    <div class="desk__bar glass" data-for="monitor" role="group" aria-label="Project on the monitor">
       <button data-desk="project_previous" aria-label="Previous project">‹</button>
       <span class="desk__meta"><b class="desk__title"></b><i class="desk__count"></i></span>
       <button data-desk="project_next" aria-label="Next project">›</button>
       <a class="desk__case btn btn--sm" href="#work"><span>Open the case</span></a>
     </div>
+    <div class="desk__bar glass" data-for="fountain" role="group" aria-label="Fountain">
+      <button data-desk="fountain_previous" aria-label="Previous water program">‹</button>
+      <span class="desk__meta"><b class="desk__prog"></b><i class="desk__parts"></i></span>
+      <button data-desk="fountain_next" aria-label="Next water program">›</button>
+      <button class="desk__led" data-desk="fountain_light" aria-label="Colour of the underwater light"><i></i></button>
+      <input class="desk__time" type="range" min="0" max="1" step="0.01" value="1" aria-label="Speed of time">
+      <button class="desk__txt" data-desk="freeze" aria-pressed="false">Freeze</button>
+    </div>
+    <div class="desk__bar glass" data-for="tablet" role="group" aria-label="Pen display">
+      <button class="desk__ico" data-desk="tablet_brush" data-tool="brush" aria-pressed="true" aria-label="Brush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 10.5 13.5M10.5 13.5c-2-.6-4 .3-4.6 2.3-.4 1.500-1.200 2.400-2.400 3 2.700.9 6.700.6 7.900-1.700.7-1.400.4-2.800-.9-3.600Z"/></svg></button>
+      <button class="desk__ico" data-desk="tablet_eraser" data-tool="eraser" aria-pressed="false" aria-label="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 14.500 9.500-9.500 6 6-8.500 8.500H8zM8.500 10l6 6M12 19.500h8"/></svg></button>
+      <input class="desk__size" type="range" min="0" max="1" step="0.01" value="0.3" aria-label="Brush size">
+      <button class="desk__ico" data-desk="tablet_color" aria-label="Next colour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c3.500 4 5.500 6.800 5.500 9.700a5.500 5.500 0 0 1-11 0C6.500 10.300 8.500 7.500 12 3.500Z"/></svg></button>
+      <button class="desk__ico" data-desk="tablet_undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5 4.500 9l4 4M5 9h9a5 5 0 0 1 0 10H8"/></svg></button>
+      <button class="desk__ico" data-desk="tablet_clear" aria-label="Clear the panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9 4h6M6.500 7l1 12.500h9l1-12.500"/></svg></button>
+      <button class="desk__ico" data-desk="tablet_save" aria-label="Save as PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M5 16v3.500h14V16"/></svg></button>
+      <button class="desk__txt" data-desk="tablet_send">To the monitor</button>
+    </div>
+    <div class="desk__bar glass" data-for="card" role="group" aria-label="Business card">
+      <button class="desk__txt" data-desk="card_flip">Turn it over</button>
+      <button class="desk__case btn btn--sm" data-desk="contact"><span>Start a project</span></button>
+    </div>
     <div class="desk__tools" role="group" aria-label="Desk controls">
-      <button data-desk="focus">Look at the monitor</button>
+      <button data-desk="monitor">Look at the monitor</button>
+      <button data-desk="fountain">Look at the fountain</button>
+      <button data-desk="tablet">Draw on the tablet</button>
+      <button data-desk="card">Take the business card</button>
+      <button data-desk="lightning">Lightning</button>
       <button data-desk="project_previous">Previous project</button>
       <button data-desk="project_next">Next project</button>
       <button data-desk="project_open">Show this project in the feed</button>
@@ -491,8 +517,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
-<script src="js/data.js?v=23"></script>
-<script src="js/common.js?v=23"></script>
-<script src="js/main.js?v=23"></script>
+<script src="js/data.js?v=24"></script>
+<script src="js/common.js?v=24"></script>
+<script src="js/main.js?v=24"></script>
 </body>
 </html>

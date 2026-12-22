@@ -31,26 +31,43 @@ export const CRT = {
   flicker: .012, bloomLift: .10, switchMs: 300, powerOffMs: 420, powerOnMs: 620, res: [1024, 768],
 };
 
-export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1100 };
+export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1150, fountain: { yaw: -10, pitch: 15, maxYaw: 52 } };
 
-export const FLUID = { n: 40, speed: .62, damping: .55, clickAmp: .0052, clickRadius: .008, slosh: .020, idle: .00012, maxHeight: .0085, level: .056 };
+// The storm outside. cityLight is what the window throws into the room between flashes; flash* scale the lightning.
+export const STORM = { rain: 26, firstStrike: 5.5, every: [11, 24], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 11 };
+
+// Tabletop fountain. gravity is reduced on purpose: the jets read as a big fountain filmed from afar.
+export const FOUNTAIN = {
+  spacing: .00145, radius: .00150, thick: 1.15, gravity: 3.2, waveSpeed: .23, waveDamping: 1.15, impact: .00009, splash: .17, ball: [.0125, .022], programSeconds: 11, ledLevel: 1.15,
+  leds: [{ name: 'Moonlight', c: [.50, .78, 1.10] }, { name: 'Amber', c: [1.25, .62, .20] }, { name: 'Aqua', c: [.10, 1.05, .92] }, { name: 'Rose', c: [1.25, .30, .52] }, { name: 'Violet', c: [.62, .36, 1.35] }],
+};
+
+export const CARD = {
+  hues: 6.28, spin: .0085, friction: 1.9, spring: 26, name: 'Boris K', role: 'Senior 3D Artist', mail: 'wvreprod@gmail.com', telegram: '@tentenii', channel: 't.me/crispy3xd',
+};
+
+export const TABLET = {
+  size: [1400, 982], colors: ['#ffe2ba', '#ff8a5c', '#ff5470', '#7fd0ff', '#7ff0c4', '#f4f1ea'], sizes: [1.5, 60], size0: 5, maxOps: 600,
+};
 
 export const DRAG = { lift: .022, stiffness: 14, tilt: .55, bounds: { x: [-.84, .92], z: [-.34, .36] } };
 
 // Portrait phones: the wide composition cannot fit, so the control panels come round to the front of the monitor.
 export const PORTRAIT = {
-  Panel_Root: { p: [.020, .75, .262], ry: 4 }, PanelMode_Root: { p: [.262, .75, .285], ry: -14 }, Dial_Root: { p: [-.190, .75, .235], ry: 0 },
-  hide: ['Tablet_Root', 'Prop_Pencil', 'Prop_Mug', 'Prop_Notebook', 'Contact_Root'],
+  Panel_Root: { p: [.020, .75, .228], ry: 4 }, PanelMode_Root: { p: [.258, .75, .246], ry: -14 }, Dial_Root: { p: [-.190, .75, .225], ry: 0 }, Contact_Root: { p: [.112, .7503, .338], ry: -5 },
+  hide: ['Tablet_Root', 'Prop_Pencil', 'Prop_Mug', 'Prop_Notebook'],
 };
 
 export const QUALITY = {
-  high: { dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 420, shadow: 1536, taps: 12, mobileAssets: false },
-  medium: { dpr: 1.5, maxPixels: 2.2e6, msaa: 4, bloom: true, refract: 300, shadow: 1024, taps: 10, mobileAssets: false },
-  low: { dpr: 1.25, maxPixels: 1.1e6, msaa: 2, bloom: false, refract: 220, shadow: 768, taps: 6, mobileAssets: true },
+  high: { idleFps: 62, dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 896, shadow: 1536, taps: 12, mobileAssets: false, storm: { res: 1280, drops: 420, beads: 1500, tile: 2048 }, fountain: { count: 9000, res: 1408, blur: 13, passes: 2 } },
+  medium: { idleFps: 60, start: .85, dpr: 1.5, maxPixels: 2.0e6, msaa: 4, bloom: true, refract: 420, shadow: 1024, taps: 9, mobileAssets: false, storm: { res: 896, drops: 280, beads: 1400, tile: 1024 }, fountain: { count: 5200, res: 768, blur: 8, passes: 2 } },
+  low: { idleFps: 31, start: .7, lite: true, dpr: 1.25, maxPixels: 1.0e6, msaa: 2, bloom: false, refract: 256, shadow: 768, taps: 6, mobileAssets: true, storm: { res: 640, drops: 160, beads: 1100, tile: 768 }, fountain: { count: 2600, res: 448, blur: 4, passes: 1 } },
 };
 
 export const HINTS = {
   project_browse: 'Browse projects', monitor_focus: 'Browse projects', monitor_power: 'Power', project_previous: 'Previous project', project_next: 'Next project', project_open: 'Open project',
-  lamp_toggle: 'Toggle light', lamp_dimmer: 'Dim the lamp', fluid_interaction: 'Touch the water', demo_rotate: 'Turn it around',
-  material_render: 'Render', material_clay: 'Clay', material_wireframe: 'Wireframe', tablet_draw: 'Sketch something', contact_open: 'Say hello', draggable: 'Move it',
+  lamp_toggle: 'Toggle light', lamp_dimmer: 'Dim the lamp', fountain_focus: 'Play with the water', window_storm: 'Call the lightning', demo_rotate: 'Turn it around',
+  material_render: 'Render', material_clay: 'Clay', material_wireframe: 'Wireframe', tablet_focus: 'Sketch something', tablet_draw: 'Sketch something', card_focus: 'Take the card', draggable: 'Move it',
+  tablet_brush: 'Brush', tablet_eraser: 'Eraser', tablet_color: 'Next colour', tablet_undo: 'Undo', tablet_clear: 'Clear', tablet_send: 'Show it on the monitor', tablet_save: 'Save as PNG', tablet_size: 'Turn for brush size',
+  card_dial: 'Turn me', card_button: 'Press me', card_switch: 'Edge light', card_capsule: 'Shake it', contact_open: 'Start a project',
 };

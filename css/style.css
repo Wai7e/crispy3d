@@ -623,15 +623,28 @@ section{padding-block:clamp(90px,12vw,170px)}
 .desk__hint{margin:34px 0 0 34px}
 .desk__hint.is-on{opacity:.92}
 .desk__close,.desk__bar{opacity:0;visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .5s}
-.hero.is-focus .desk__close,.hero.is-focus .desk__bar{opacity:1;visibility:visible;transition-delay:.45s,.45s,0s}
+.hero.is-focus .desk__close,.hero.is-focus[data-mode=monitor] .desk__bar[data-for=monitor],.hero.is-focus[data-mode=fountain] .desk__bar[data-for=fountain],.hero.is-focus[data-mode=tablet] .desk__bar[data-for=tablet],.hero.is-focus[data-mode=card] .desk__bar[data-for=card]{opacity:1;visibility:visible;transition-delay:.45s,.45s,0s}
+.hero.is-focus:not([data-mode=monitor]) .hero__bg,.hero.is-focus:not([data-mode=monitor]) .hero__gl{touch-action:none}
 .desk__close{position:absolute;right:var(--gutter);top:104px;width:48px;height:48px;border-radius:50%;font-size:15px}
 .desk__bar{position:absolute;left:50%;bottom:clamp(18px,3.4svh,38px);transform:translate(-50%,14px);display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;max-width:calc(100vw - 28px)}
 .hero.is-focus .desk__bar{transform:translate(-50%,0)}
 .desk__bar>button{width:42px;height:42px;border-radius:50%;font-size:24px;line-height:1;flex:none;transition:background .3s}
-.desk__bar>button:hover{background:rgba(255,255,255,.1)}
+.desk__bar>button:not(.btn):hover{background:rgba(255,255,255,.1)}
+.desk__bar>button.btn{width:auto;height:40px;border-radius:999px;font-size:13px}
+.desk__bar>.desk__txt{width:auto;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.desk__bar>.desk__txt[aria-pressed=true],.desk__ico[aria-pressed=true]{background:rgba(226,195,155,.18);color:var(--accent)}
+.desk__ico svg{width:20px;height:20px;margin:auto;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.desk__led i{display:block;width:18px;height:18px;margin:auto;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.desk__bar[data-for=fountain] .desk__meta{flex-direction:column;gap:1px;align-items:center;width:148px}
+.desk__bar input[type=range]{-webkit-appearance:none;appearance:none;pointer-events:auto;width:clamp(70px,9vw,120px);height:32px;margin:0 8px;background:none;cursor:pointer}
+.desk__bar input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:rgba(255,255,255,.28)}
+.desk__bar input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:rgba(255,255,255,.28)}
+.desk__bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--fg)}
+.desk__bar input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--fg)}
+.desk input:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 .desk__meta{display:flex;align-items:baseline;gap:12px;padding:0 8px;min-width:0}
 .desk__title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.desk__count{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.desk__count,.desk__parts{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .desk__case{flex:none}
 /* keyboard panel: visually silent until it receives focus */
 .desk__tools{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(1100px,94vw);opacity:0;pointer-events:none}
@@ -660,7 +673,7 @@ section{padding-block:clamp(90px,12vw,170px)}
   .hero--desk .hero__veil{background:linear-gradient(180deg,rgba(7,7,8,.66),rgba(7,7,8,.42) 40%,transparent 56%,transparent 90%,var(--bg) 100%)}
   .hero--desk .hero__scroll{display:none}
   .desk__close{top:88px}
-  .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.hero.is-focus .desk__bar{transform:none}
+  .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.desk__bar[data-for=card]{justify-content:center}.desk__bar[data-for=fountain] .desk__meta{width:auto}.desk__time{display:none}.desk__tools [data-desk=tablet]{display:none}.hero.is-focus .desk__bar{transform:none}
   .desk__meta{flex:1;flex-direction:column;gap:0;align-items:center}.desk__title{max-width:42vw;font-size:14px}
   .desk__reset{bottom:20px;right:14px}
 }

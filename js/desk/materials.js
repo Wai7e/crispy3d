@@ -1,20 +1,20 @@
 /* ============================================================
    Materials: MeshStandardMaterial, extended with the light layers above.
-   kind: 'static' (light map on UV0) · 'desk' (light map on UV1 + contact buffer) · 'wall' · 'dynamic' · 'leaf'
+   kind: 'static' (light map on UV0) · 'desk' (light map on UV1 + contact buffer) · 'wall' (same, with relief) · 'dynamic'
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
 import { GLSL } from './lighting.js';
 
-export function litMaterial(kind, src, light, { lm, lmScale, desk, taps = 12, dial = false, enamel = 1, shade = 1 } = {}) {
+export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 12, dial = false, enamel = 1, shade = 1 } = {}) {
   const m = new T.MeshStandardMaterial({
     map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, roughnessMap: src.roughnessMap || null, metalnessMap: src.metalnessMap || null,
     roughness: src.roughnessMap ? 1 : (src.roughness ?? 1), emissiveMap: src.emissiveMap || null, emissive: src.emissiveMap ? new T.Color(...(src.emissive || [1, 1, 1])) : 0x000000, metalness: src.metalnessMap ? 1 : (src.metalness ?? 0), normalMap: src.normalMap || null, envMap: light.pmrem, envMapIntensity: 1,
-    side: kind === 'leaf' ? T.DoubleSide : T.FrontSide, name: src.name,
+    name: src.name,
   });
   const baked = kind === 'static' || kind === 'desk' || kind === 'wall';
   if (kind === 'dynamic' && src.aoMap) { m.aoMap = src.aoMap; }
-  if (kind === 'desk') m.normalScale.set(.8, .8);
-  const own = { uLM: { value: lm || null }, uLMS: { value: new T.Vector3(...(lmScale || [1, 1, 1])) }, uDeskBuf: { value: desk ? desk.texture : null }, uDeskRect: { value: desk ? desk.rect : new T.Vector4() }, uHover: { value: 0 }, uEnamel: { value: enamel }, uShade: { value: shade } };
+  if (kind === 'desk') m.normalScale.set(.8, .8); if (kind === 'wall') m.normalScale.set(1.15, 1.15);
+  const own = { uLM: { value: lm || null }, uLMw: { value: lmW || null }, uLMS: { value: new T.Vector3(...(lmScale || [1, 1, 1])) }, uDeskBuf: { value: desk ? desk.texture : null }, uDeskRect: { value: desk ? desk.rect : new T.Vector4() }, uHover: { value: 0 }, uEnamel: { value: enamel }, uShade: { value: shade } };
   m.userData.own = own;
   m.customProgramCacheKey = () => kind + taps + dial;
   m.onBeforeCompile = s => {
@@ -22,17 +22,12 @@ export function litMaterial(kind, src, light, { lm, lmScale, desk, taps = 12, di
     const def = `#define TAPS ${taps}\n#define K_${kind.toUpperCase()}\n${baked ? '#define BAKED\n' : ''}${dial ? '#define DIAL\n' : ''}`;
     const lmUv = kind === 'static' ? 'uv' : 'uv1';
     s.vertexShader = def + s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vO;\n#ifdef BAKED\n${kind === 'static' ? '' : 'attribute vec2 uv1;'} varying vec2 vLM;\n#endif\n#ifdef K_LEAF\nuniform float uTime, uWind;\n#endif`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vO;\n#ifdef BAKED\n${kind === 'static' ? '' : 'attribute vec2 uv1;'} varying vec2 vLM;\n#endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vO = position;
-        #ifdef K_LEAF
-          float hang = clamp((1.75 - (modelMatrix * vec4(position, 1.)).y) * 1.3, 0., 1.);
-          float ph = position.x * 11. + position.y * 7.;
-          transformed += vec3(sin(uTime * .8 + ph), .35 * sin(uTime * 1.1 + ph * 1.7), cos(uTime * .65 + ph)) * hang * (.0011 + .006 * uWind);
-        #endif`)
+        vO = position;`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;\n#ifdef BAKED\nvLM = ${lmUv};\n#endif`);
     s.fragmentShader = def + s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vW; varying vec3 vO; uniform vec3 uLMS; uniform float uHover, uEnamel, uShade; uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo;\n#ifdef BAKED\nvarying vec2 vLM; uniform sampler2D uLM;\n#endif\n#ifdef K_DESK\nuniform sampler2D uDeskBuf; uniform vec4 uDeskRect;\n#endif`)
+      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vW; varying vec3 vO; uniform vec3 uLMS; uniform float uHover, uEnamel, uShade; uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo;\n#ifdef BAKED\nvarying vec2 vLM; uniform sampler2D uLM, uLMw;\n#endif\n#ifdef K_DESK\nuniform sampler2D uDeskBuf; uniform vec4 uDeskRect;\n#endif`)
       // Render / Clay / Wireframe sweep across the desk as a sphere; x = clay amount, y = wire amount
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         float wd = distance(vW, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); float plain = max(mode.x, mode.y);
@@ -58,7 +53,7 @@ export function litMaterial(kind, src, light, { lm, lmScale, desk, taps = 12, di
         vec3 alb = material.diffuseContribution, dif, spc = reflectedLight.indirectSpecular;
         float visL, visB = 1., occ;
         #ifdef BAKED
-          vec3 L = texture2D(uLM, vLM).rgb; L *= L * uLMS; L.r *= mix(uShade, 1., smoothstep(.795, .835, vW.y)); L.g *= mix(1., uEnamel, smoothstep(.35, .9, L.g));
+          vec3 L = texture2D(uLM, vLM).rgb; L *= L * uLMS; L.r *= mix(uShade, 1., smoothstep(.795, .835, vW.y)); L.g *= mix(1., uEnamel, smoothstep(.35, .9, L.g)); float wl = texture2D(uLMw, vLM).r; wl *= wl;
           float ao = 1.; vec3 glow = vec3(0.);
           #ifdef K_DESK
             vec2 dq = (vW.xz - uDeskRect.xy) / uDeskRect.zw; vec4 db = texture2D(uDeskBuf, dq); float top = step(.748, vW.y);
@@ -68,13 +63,20 @@ export function litMaterial(kind, src, light, { lm, lmScale, desk, taps = 12, di
           #ifndef K_WALL
             shD = mix(.22, 1., lampShadow(uShDyn, vW));
           #endif
+          #ifdef K_WALL
+            vec3 fN = normalize(cross(dFdx(vW), dFdy(vW))); float rl = clamp(max(dot(wN, toL), 0.) / max(abs(dot(fN, toL)), .06), 0., 2.6); L.g *= mix(1., rl, .85); L.r *= mix(1., clamp(wN.y * 1.2 + 1., .5, 1.6), .7);      // trowel relief in the raking light
+          #endif
           float cl = eL * nl * .285;
           visL = clamp((L.g - .08 * eB) / max(cl, .02), 0., 1.) * shD;
           occ = smoothstep(.02, .62, L.r) * mix(.25, 1., ao);
           #ifdef K_DESK
             occ *= .62;
           #endif
-          dif = (uAmb * uAmbLevel * L.r * ao + uLampTint * uLamp * L.g * shD * mix(.55, 1., ao) + textureLod(uScrTex, vec2(.5), 9.).rgb * uScr * L.b * ao + glow) * alb;
+          dif = (uAmb * uAmbLevel * L.r * ao + uLampTint * uLamp * L.g * shD * mix(.55, 1., ao) + textureLod(uScrTex, vec2(.5), 9.).rgb * uScr * L.b * ao + uWin * wl * ao + glow) * alb;
+          #ifdef K_STATIC
+            vec3 fd = vW - uFnt; float fr = length(fd.xz);                          // lamps under the water of the fountain
+            if (fr < .088 && fd.y < .075) { float y2 = (fd.y - .020) * (fd.y - .020), e1 = 1. / ((fr - .067) * (fr - .067) + y2 + .00022), e2 = .5 / ((fr - .030) * (fr - .030) + y2 + .00022); dif += alb * uLed * (e1 + e2) * .00011 * smoothstep(.0868, .0850, fr); }
+          #endif
           visB = clamp(L.g / max((cl + eB * nb * .9), .02), 0., 1.) * ao * .55;
         #else
           float ao = 1.;
@@ -83,19 +85,14 @@ export function litMaterial(kind, src, light, { lm, lmScale, desk, taps = 12, di
           #endif
           visL = lampShadow(uShAll, vW + wN * .0025);
           occ = mix(.18, 1., ao); visB = ao;
-          dif = reflectedLight.indirectDiffuse * ao * uAmbLevel + alb * (uLampCol * uLamp * eL * nl * visL + uBounceCol * uLamp * eB * nb * ao + screenE(vW, wN) * ao);
-          #ifdef K_LEAF
-            float back = max(-dot(wN, toL), 0.);
-            dif += alb * vec3(1.05, 1.1, .5) * (uLampCol * uLamp * eL * back * visL * .42 + uBounceCol * uLamp * eB * max(-dot(wN, toB), 0.) * .35);
-            occ = 1.;
-          #endif
+          dif = reflectedLight.indirectDiffuse * ao * uAmbLevel + alb * (uLampCol * uLamp * eL * nl * visL + uBounceCol * uLamp * eB * nb * ao + (screenE(vW, wN) + winE(vW, wN)) * ao);
         #endif
         spc *= occ * uAmbLevel;
         spc += BRDF_GGX(vL, geometryViewDir, geometryNormal, material) * 3.1416 * nl * eL * visL * uLampCol * uLamp;
         // the bounce card is large: same lobe, widened
         PhysicalMaterial wide = material; wide.roughness = min(1., material.roughness + .16);
         spc += BRDF_GGX(vB, geometryViewDir, geometryNormal, wide) * 3.1416 * nb * eB * visB * uBounceCol * uLamp;
-        spc += screenMirror(vW, wV, wN, material.roughness) * EnvironmentBRDF(geometryNormal, geometryViewDir, material.specularColorBlended, material.specularF90, material.roughness) * mix(.35, 1., occ);
+        spc += (screenMirror(vW, wV, wN, material.roughness) + windowMirror(vW, wV, wN, material.roughness)) * EnvironmentBRDF(geometryNormal, geometryViewDir, material.specularColorBlended, material.specularF90, material.roughness) * mix(.35, 1., occ);
         #ifdef K_DESK
           spc += glow * .055;                                                   // the lacquer mirrors the strip right under it
         #endif
@@ -130,7 +127,7 @@ export function createDeskBuffer(renderer, decals, glowScale, tiles) {
     transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, side: T.DoubleSide,
     uniforms: { t: { value: decals }, g: { value: glowScale } },
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: 'uniform sampler2D t; uniform float g, k; varying vec2 v; void main(){ vec4 c = texture2D(t, v); gl_FragColor = vec4(-log(max(c.r, .02)) * k, c.g * c.g * g * k, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D t; uniform float g, k, kg; varying vec2 v; void main(){ vec4 c = texture2D(t, v); gl_FragColor = vec4(-log(max(c.r, .02)) * k, c.g * c.g * g * k * kg, 0., 1.); }',
   });
   Object.entries(tiles).forEach(([name, [hx, hy]], i) => {
     const cx = i % 4, cy = Math.floor(i / 4), g = new T.BufferGeometry(), e = .5 / 256;
@@ -138,7 +135,7 @@ export function createDeskBuffer(renderer, decals, glowScale, tiles) {
     // atlas V runs up, tile v = +Y in Blender = -Z here
     const u0 = (cx + e) / 4, u1 = (cx + 1 - e) / 4, v0 = (cy + e) / 2, v1 = (cy + 1 - e) / 2;
     g.setAttribute('uv', new T.Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const m = mat.clone(); m.uniforms.t.value = decals; m.uniforms.k = { value: 1 }; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); items.push({ name, q });
+    const m = mat.clone(); m.uniforms.t.value = decals; m.uniforms.k = { value: 1 }; m.uniforms.kg = { value: 1 }; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); items.push({ name, q });
   });
   let dirty = true;
   return {
@@ -150,7 +147,7 @@ export function createDeskBuffer(renderer, decals, glowScale, tiles) {
         const o = nodes[name]; q.visible = !!o && o.visible; if (!q.visible) continue;
         o.getWorldPosition(q.position); const h = q.position.y - .75; q.position.y = 0;
         q.rotation.set(0, new T.Euler().setFromQuaternion(o.getWorldQuaternion(new T.Quaternion()), 'YXZ').y, 0);
-        const s = 1 + Math.max(0, h) * 6; q.scale.set(s, 1, s); q.material.uniforms.k.value = Math.max(0, 1 - Math.max(0, h) * 22);
+        const s = 1 + Math.max(0, h) * 6; q.scale.set(s, 1, s); q.material.uniforms.k.value = Math.max(0, 1 - Math.max(0, h) * 22) * (1 - (o.userData.lifted || 0)); q.material.uniforms.kg.value = o.userData.glow ?? 1;
       }
       const cc = renderer.getClearColor(new T.Color()), a = renderer.getClearAlpha();
       renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.setClearColor(cc, a);
@@ -160,15 +157,11 @@ export function createDeskBuffer(renderer, decals, glowScale, tiles) {
 }
 
 /** Modelling edges drawn as hairlines; revealed by the same wave as the wireframe shading. */
-export function wireMaterial(light, leaf) {
+export function wireMaterial(light) {
   const U = light.U;
   return new T.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uWind: U.uWind, uWave: U.uWave, uModeFrom: U.uModeFrom, uModeTo: U.uModeTo }, defines: leaf ? { LEAF: 1 } : {},
-    vertexShader: `uniform float uTime, uWind; varying vec3 vW; varying float vD; void main(){ vec3 p = position;
-      #ifdef LEAF
-        float hang = clamp((1.75 - (modelMatrix * vec4(p, 1.)).y) * 1.3, 0., 1.), ph = p.x * 11. + p.y * 7.; p += vec3(sin(uTime * .8 + ph), .35 * sin(uTime * 1.1 + ph * 1.7), cos(uTime * .65 + ph)) * hang * (.0011 + .006 * uWind);
-      #endif
-      vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`,
+    transparent: true, depthWrite: false, uniforms: { uWave: U.uWave, uModeFrom: U.uModeFrom, uModeTo: U.uModeTo },
+    vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }',
     fragmentShader: `uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo; varying vec3 vW; varying float vD; void main(){
       float d = distance(vW, uWave.xyz) - uWave.w, k = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, d)).y; if (k < .01) discard;
       gl_FragColor = vec4(vec3(1.0, .70, .43) * (.62 + 1.6 * exp(-d * d * 300.)), k * clamp(1.25 - vD * .34, .30, .85)); }`,

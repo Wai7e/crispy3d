@@ -1,7 +1,7 @@
 /* ============================================================
    Lighting: baked layers + one analytic lamp + the screen as a real light source
-   Light maps carry three independent layers in RGB (sqrt encoded):
-     R ambient (soft boxes) · G desk lamp · B monitor glow
+   Light maps carry independent layers (sqrt encoded):
+     R ambient (soft boxes) · G desk lamp · B monitor glow, plus a grey map for the storm outside the window
    Static meshes read them; movable meshes are lit analytically with the same units,
    so nothing is ever lit twice.
    ============================================================ */
@@ -33,7 +33,11 @@ export function createLighting(renderer, man, q) {
     uShAll: { value: rt.all.texture }, uShDyn: { value: rt.dyn.texture }, uShMat: { value: new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse) }, uShTan: { value: Math.tan(64 * Math.PI / 180) },
     uScrTex: { value: null }, uScrPos: { value: new T.Vector3() }, uScrN: { value: new T.Vector3() }, uScrX: { value: new T.Vector3() }, uScrY: { value: new T.Vector3() }, uScrSize: { value: new T.Vector2(.284, .213) }, uScr: { value: 0 },
     uGlowCol: { value: v3([1, .43, .125]).multiplyScalar(6.5) }, uGlow: { value: 1 },
-    uTime: { value: 0 }, uWind: { value: 0 },
+    uTime: { value: 0 },
+    // the storm: written by storm.js, read by everything that is lit by the window or mirrors it
+    uCity: { value: null }, uSky: { value: null }, uBolt: { value: null }, uBoltR: { value: new T.Vector4(0, 0, 1, 1) }, uFlash: { value: new T.Vector4(.5, .8, 0, 0) }, uSt: { value: 0 }, uWin: { value: new T.Vector3() }, uLMKw: { value: null },
+    // the light under the water: written by fountain.js
+    uLed: { value: new T.Vector3() }, uFnt: { value: new T.Vector3(0, -9, 0) },
     uWave: { value: new T.Vector4(0, 0, 0, 0) }, uModeFrom: { value: new T.Vector2() }, uModeTo: { value: new T.Vector2() },
   };
 
@@ -41,7 +45,7 @@ export function createLighting(renderer, man, q) {
   const env = new T.Scene(); env.background = new T.Color(.0085, .009, .0105);
   const C = new T.Vector3(.05, .92, .05);
   for (const [n, l] of Object.entries(man.lights)) {
-    if (l.type !== 'area' || n === 'LGT_LampBounce' || n === 'LGT_WallWash') continue;
+    if (l.type !== 'area' || ['LGT_LampBounce', 'LGT_WallWash', 'LGT_Window', 'LGT_Lightning'].includes(n)) continue;
     const m = new T.Mesh(new T.PlaneGeometry(l.size[0], l.size[1]), new T.MeshBasicMaterial({ color: new T.Color(...l.color_linear).multiplyScalar(l.radiance), side: T.DoubleSide }));
     const z = v3(l.direction).normalize(), x = v3(l.right).normalize(), y = new T.Vector3().crossVectors(z, x);
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); m.position.copy(v3(l.position)).sub(C); env.add(m);
@@ -80,7 +84,7 @@ export const GLSL = /* glsl */`
 uniform vec3 uLampPos, uLampDir, uLampCol, uBouncePos, uBounceDir, uBounceCol, uAmb, uLampTint, uScrPos, uScrN, uScrX, uScrY, uGlowCol;
 uniform float uLamp, uLampSpread, uAmbLevel, uShTan, uScr, uGlow, uTime;
 uniform vec2 uScrSize; uniform mat4 uShMat;
-uniform sampler2D uShAll, uShDyn, uScrTex;
+uniform sampler2D uShAll, uShDyn, uScrTex, uCity, uSky, uBolt, uLMKw; uniform vec4 uFlash, uBoltR; uniform vec3 uWin, uLed, uFnt; uniform float uSt;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 float lampShadow(sampler2D m, vec3 wp){
   vec4 c = uShMat * vec4(wp, 1.); if (c.w <= 0.) return 1.;
@@ -108,4 +112,31 @@ vec3 screenMirror(vec3 wp, vec3 v, vec3 n, float rough){
   float sp = rough * rough * t * 1.5 + .0015; vec2 e = sp / uScrSize, m = smoothstep(.5 + e, .5 - e, abs(q));
   return textureLod(uScrTex, clamp(q + .5, 0., 1.), log2(max(1., sp / uScrSize.x * 1024.))).rgb * m.x * m.y * uScr;
 }
+/* the night outside, looked up by view direction: t = (x, y) / -z of the ray. lod blurs it */
+float rainFall(vec2 t, float s, float v){ t.x += t.y * .16; vec2 c = vec2(t.x * s, t.y * s * .055 + uSt * v); vec2 i = floor(c), f = fract(c); float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); f.x += (h - .5) * .7; return smoothstep(.34, 0., abs(f.x - .5)) * smoothstep(0., .5, f.y) * smoothstep(1., .6, f.y) * step(.62, h); }
+vec3 outside(vec2 t, float lod, float detail){
+  vec2 u = (t - vec2(-.35, -.42)) / vec2(1.30, .8667); vec3 c = textureLod(uCity, u, lod).rgb; c *= c * c * 9.;
+  float l2 = max(lod - 1., 0.); vec3 s = textureLod(uSky, u, l2).rgb; float cl = textureLod(uSky, u + vec2(uSt * .0016, 0.), l2).r * (1. - s.g);
+  vec2 tg = u * vec2(48., 32.), ti = floor(tg), tf = tg - ti; float th = fract(sin(dot(ti, vec2(41.3, 289.1))) * 43758.5453);      // some of the lights flicker in the rain
+  c *= 1. - .42 * s.g * step(.45, th) * 16. * tf.x * (1. - tf.x) * tf.y * (1. - tf.y) * (.5 + .5 * sin(uSt * (1.2 + th * 6.) + th * 61.));
+  vec2 d = (u - uFlash.xy) * vec2(1.5, 1.); float fall = 1. / (1. + dot(d, d) * 8.);
+  c += vec3(.60, .72, 1.) * uFlash.z * ((cl * cl * 1.6 + .05) * fall * (1. - s.g) + s.g * .035);
+  if (detail > 0.) {
+    vec2 b = (u - uBoltR.xy) / uBoltR.zw; if (uFlash.w > .002 && min(b.x, b.y) > 0. && max(b.x, b.y) < 1.) c += vec3(.80, .88, 1.) * uFlash.w * textureLod(uBolt, b, 0.).r * (1. - s.g);
+    float r = rainFall(t, 95., 5.2) * .6 + rainFall(t + 3.7, 58., 6.4); c += r * (vec3(.0105, .0100, .0105) + vec3(.10, .12, .16) * uFlash.z * fall) * detail;
+  }
+  return c;
+}
+const vec4 WINR = vec4(-.155, 1.785, .770, 2.085); const vec3 WINL = vec3(.215, .445, -.868);
+/* the window as a mirror image in glossy things; the monitor stands in the way of part of it */
+vec3 windowMirror(vec3 wp, vec3 v, vec3 n, float rough){
+  vec3 r = reflect(-v, n); if (r.z > -.03) return vec3(0.); float t = (-.62 - wp.z) / r.z; if (t < 0.) return vec3(0.);
+  vec2 h = wp.xy + r.xy * t; float sp = rough * rough * t * 1.4 + .003; vec2 m = smoothstep(WINR.xz - sp, WINR.xz + sp, h) * smoothstep(WINR.yw + sp, WINR.yw - sp, h);
+  if (m.x * m.y < .002) return vec3(0.);
+  vec3 o = wp - (uScrPos - uScrN * .155 + uScrY * -.02), i = 1. / (vec3(dot(r, uScrX), dot(r, uScrY), dot(r, uScrN)) + 1e-5), a = -vec3(dot(o, uScrX), dot(o, uScrY), dot(o, uScrN)) * i, k = abs(i) * vec3(.195, .185, .165);
+  float t0 = max(max(a.x - k.x, a.y - k.y), max(a.z - k.z, 0.)), t1 = min(min(a.x + k.x, a.y + k.y), a.z + k.z);
+  return outside(r.xy / -r.z, clamp(log2(1. + rough * rough * 900.), .5, 8.), 0.) * m.x * m.y * (1. - smoothstep(-sp * .5, sp + .02, t1 - t0));
+}
+/* window light on things that move: shadowing comes from the light map of the table right below them */
+vec3 winE(vec3 wp, vec3 n){ vec2 u = vec2(.004 + (wp.x + 1.35) / 2.7 * .992, .004 + clamp((.433 - wp.z) / .852, 0., 1.) * .5476); float l = textureLod(uLMKw, vec2(u.x, 1. - u.y), 1.5).r; return uWin * l * l * max(dot(n, WINL) * .85 + .15, 0.) / .53; }
 `;

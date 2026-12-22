@@ -86,12 +86,12 @@ export function createCRT(renderer, projects, U, { reduced }) {
   };
 
   /* ---- interface */
-  let idx = 0, hover = null;
+  let idx = 0, hover = null, guest = null;
   function draw() {
-    const p = list[idx]; g.clearRect(0, 0, RW, RH); g.textBaseline = 'alphabetic';
+    const p = guest || list[idx]; g.clearRect(0, 0, RW, RH); g.textBaseline = 'alphabetic';
     const ink = a => `rgba(243,239,232,${a})`;
-    g.fillStyle = ink(.96); g.font = F(30, 600); g.letterSpacing = '2px'; g.textAlign = 'left'; g.fillText(`${String(idx + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`, 52, 74);
-    g.textAlign = 'right'; g.fillText('PROJECTS', RW - 50, 74); g.letterSpacing = '0px';
+    g.fillStyle = ink(.96); g.font = F(30, 600); g.letterSpacing = '2px'; g.textAlign = 'left'; g.fillText(guest ? 'LIVE' : `${String(idx + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`, 52, 74);
+    g.textAlign = 'right'; g.fillText(guest ? 'YOUR SKETCH' : 'PROJECTS', RW - 50, 74); g.letterSpacing = '0px';
     for (const [k, x, s] of [['project_previous', 62, 1], ['project_next', RW - 62, -1]]) {
       const on = hover === k; g.lineWidth = on ? 8 : 6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = on ? '#ffd9a6' : ink(.95);
       const o = on ? -6 * s : 0; g.beginPath(); g.moveTo(x + 13 * s + o, RH / 2 - 30); g.lineTo(x - 13 * s + o, RH / 2); g.lineTo(x + 13 * s + o, RH / 2 + 30); g.stroke();
@@ -99,6 +99,7 @@ export function createCRT(renderer, projects, U, { reduced }) {
     g.textAlign = 'left'; let px = 50; do { g.font = F(px, 700); px -= 2; } while (g.measureText(p.title).width > RW - 420 && px > 30);
     g.fillStyle = ink(1); g.fillText(p.title, 50, RH - 92);
     g.font = F(25, 500); g.fillStyle = ink(.72); g.fillText((p.tags || []).join('  ·  '), 52, RH - 52);
+    if (guest) { ui.needsUpdate = true; dirty = true; return; }
     const on = hover === 'project_open', [x, y, w, h] = [RW - 268, RH - 118, 218, 66];
     g.beginPath(); g.roundRect(x, y, w, h, 33); g.fillStyle = on ? '#ffd9a6' : ink(.14); g.fill(); g.lineWidth = 2.5; g.strokeStyle = on ? '#ffd9a6' : ink(.7); g.stroke();
     g.fillStyle = on ? '#17120c' : ink(1); g.font = F(27, 700); g.textAlign = 'center'; g.fillText('Open  →', x + w / 2, y + 43);
@@ -109,12 +110,19 @@ export function createCRT(renderer, projects, U, { reduced }) {
 
   let token = 0;
   async function show(i, tw, instant) {
-    idx = (i + list.length) % list.length; draw(); const my = ++token, t = (await load(idx)) || black; if (my !== token) return;
+    guest = null; idx = (i + list.length) % list.length; draw(); const my = ++token, t = (await load(idx)) || black; if (my !== token) return;
     S.a.value = S.mixv.value > .5 ? S.b.value : S.a.value; S.aA.value = S.mixv.value > .5 ? S.aB.value : S.aA.value;
     S.b.value = t; S.aB.value = t.image ? t.image.width / t.image.height : 1.5; S.mixv.value = 0; dirty = true;
     tw.run(instant || reduced ? 0 : CRT.switchMs, (e, k) => { S.mixv.value = Math.min(1, Math.max(0, (k - .25) / .4)); M.tear.value = reduced ? 0 : Math.sin(Math.PI * k) * .8; dirty = true; });
     load(idx + 1); load(idx - 1);
     if (cache.size > 9) for (const [c, pr] of cache) { if (cache.size <= 7) break; if (![0, 1, -1].some(d => list[(idx + d + list.length) % list.length].cover === c)) { cache.delete(c); pr.then(x => x && x !== S.a.value && x !== S.b.value && x.dispose()); } }
+  }
+  /** a canvas from the tablet, shown until the next project */
+  let gt = null;
+  function showGuest(cv, title, tags, tw) {
+    gt?.dispose(); gt = new T.CanvasTexture(cv); gt.colorSpace = T.SRGBColorSpace; gt.generateMipmaps = false; gt.minFilter = T.LinearFilter; guest = { title, tags }; token++; draw();
+    if (S.mixv.value > .5) { S.a.value = S.b.value; S.aA.value = S.aB.value; } S.b.value = gt; S.aB.value = cv.width / cv.height; S.mixv.value = 0; dirty = true;
+    tw.run(reduced ? 0 : CRT.switchMs, (e, k) => { S.mixv.value = Math.min(1, Math.max(0, (k - .25) / .4)); M.tear.value = reduced ? 0 : Math.sin(Math.PI * k) * .8; dirty = true; });
   }
   function power(on, tw, instant) {
     const ms = instant ? 0 : on ? CRT.powerOnMs : CRT.powerOffMs;
@@ -125,13 +133,29 @@ export function createCRT(renderer, projects, U, { reduced }) {
     }, { easing: t => t });
   }
   return {
-    list, material, signal, show, power, draw,
+    list, material, signal, show, showGuest, power, draw, get guest() { return !!guest; }, refresh() { if (guest && gt) { gt.needsUpdate = true; dirty = true; } },
     get index() { return idx; },
     setHover(z) { if (z !== hover) { hover = z; draw(); } },
     /** mesh UV (glTF, origin top-left) → interface pixel, through the same barrel the shader applies */
     toPixel(uv) { const x = uv.x - .5, y = .5 - uv.y, r2 = x * x + y * y, s = 1 - CRT.barrel + CRT.barrel * 4 * r2; return [(.5 + x * s) * RW, (.5 - y * s) * RH]; },
-    zone(uv) { const [x, y] = this.toPixel(uv); for (const k in ZONES) { const [a, b, w, h] = ZONES[k]; if (x >= a && x <= a + w && y >= b && y <= b + h) return k; } return null; },
+    zone(uv) { const [x, y] = this.toPixel(uv); for (const k in ZONES) { if (guest && k === 'project_open') continue; const [a, b, w, h] = ZONES[k]; if (x >= a && x <= a + w && y >= b && y <= b + h) return k; } return null; },
     compose() { if (!dirty) return false; dirty = false; renderer.setRenderTarget(signal); renderer.render(sc, cam); renderer.setRenderTarget(null); return true; },
     dispose() { signal.dispose(); ui.dispose(); cache.forEach(p => p.then(t => t && t.dispose())); material.dispose(); quad.material.dispose(); },
   };
+}
+
+/** Lightweight reflection-only glass for the monitor. */
+export function crtGlass(light) {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: light.U,
+    vertexShader: 'varying vec3 w, n; void main(){ vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * q; }',
+    fragmentShader: /* glsl */`
+      varying vec3 w, n; uniform samplerCube uEnvCube; uniform vec3 uLampPos, uLampCol; uniform float uLamp, uAmbLevel;
+      void main(){
+        vec3 N = normalize(n), V = normalize(cameraPosition - w), R = reflect(-V, N); float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.);
+        vec3 c = textureLod(uEnvCube, R, 1.6).rgb * uAmbLevel; vec3 l = uLampPos - w; float d = length(l); l /= d;
+        c += uLampCol * uLamp * (pow(max(dot(R, l), 0.), 500.) * 26. + pow(max(dot(R, l), 0.), 22.) * .35) / (d * d + .05);
+        gl_FragColor = vec4(c * f * .62, 1.);
+      }`,
+  });
 }

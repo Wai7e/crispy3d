@@ -26,12 +26,32 @@
   "Lamp_Shade",
   "Lamp_Emitter",
   "Lamp_Switch",
-  "Fluid_Root",
-  "Fluid_Glass",
+  "Fountain_Root",
+  "Fountain_Water",
+  "Fountain_LED",
+  "Window_Glass",
   "Demo_Root",
   "Demo_Mesh",
   "Demo_Wire",
+  "Contact_Root",
+  "Card_Pivot",
   "Contact_Card",
+  "Card_Dial",
+  "Card_Button",
+  "Card_Switch",
+  "Card_Capsule",
+  "Card_Edge",
+  "Card_Go",
+  "Tablet_Root",
+  "Tablet_Screen",
+  "Tablet_Ring",
+  "Tablet_KeyBrush",
+  "Tablet_KeyEraser",
+  "Tablet_KeyColor",
+  "Tablet_KeyUndo",
+  "Tablet_KeyClear",
+  "Tablet_KeySend",
+  "Tablet_KeySave",
   "Prop_Pencil",
   "Prop_Mug",
   "Prop_Notebook",
@@ -42,18 +62,52 @@
   "Anchor_MonitorFocus",
   "Anchor_ScreenCenter",
   "Anchor_LampLight",
-  "Anchor_DeskSurface"
+  "Anchor_DeskSurface",
+  "Anchor_TabletFocus",
+  "Anchor_TabletCenter",
+  "Anchor_FountainCenter",
+  "Anchor_CardHover"
  ],
  "interactions": [
   {
+   "node": "Card_Button",
+   "interaction_id": "card_button",
+   "interaction_type": "card_button",
+   "clickable": true
+  },
+  {
+   "node": "Card_Capsule",
+   "interaction_id": "card_capsule",
+   "interaction_type": "card_capsule",
+   "clickable": true
+  },
+  {
+   "node": "Card_Dial",
+   "interaction_id": "card_dial",
+   "interaction_type": "card_dial",
+   "clickable": true
+  },
+  {
+   "node": "Card_Go",
+   "interaction_id": "card_go",
+   "interaction_type": "contact_open",
+   "clickable": true
+  },
+  {
+   "node": "Card_Switch",
+   "interaction_id": "card_switch",
+   "interaction_type": "card_switch",
+   "clickable": true
+  },
+  {
    "node": "Contact_Root",
    "interaction_id": "contact",
-   "interaction_type": "contact_open",
+   "interaction_type": "card_focus",
    "clickable": true,
    "draggable": true,
    "collider_type": "cylinder",
-   "collider_radius": 0.05,
-   "mass": 0.02
+   "collider_radius": 0.054,
+   "mass": 0.05
   },
   {
    "node": "CRT_PowerButton",
@@ -87,14 +141,10 @@
    "clickable": true
   },
   {
-   "node": "Fluid_Root",
-   "interaction_id": "fluid",
-   "interaction_type": "fluid_interaction",
-   "clickable": true,
-   "draggable": true,
-   "collider_type": "cylinder",
-   "collider_radius": 0.062,
-   "mass": 0.6
+   "node": "Fountain_Root",
+   "interaction_id": "fountain",
+   "interaction_type": "fountain_focus",
+   "clickable": true
   },
   {
    "node": "Lamp_Switch",
@@ -172,9 +222,69 @@
    "mass": 0.02
   },
   {
+   "node": "Tablet_KeyBrush",
+   "interaction_id": "tablet_brush",
+   "interaction_type": "tablet_brush",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeyClear",
+   "interaction_id": "tablet_clear",
+   "interaction_type": "tablet_clear",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeyColor",
+   "interaction_id": "tablet_color",
+   "interaction_type": "tablet_color",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeyEraser",
+   "interaction_id": "tablet_eraser",
+   "interaction_type": "tablet_eraser",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeySave",
+   "interaction_id": "tablet_save",
+   "interaction_type": "tablet_save",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeySend",
+   "interaction_id": "tablet_send",
+   "interaction_type": "tablet_send",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_KeyUndo",
+   "interaction_id": "tablet_undo",
+   "interaction_type": "tablet_undo",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_Ring",
+   "interaction_id": "tablet_size",
+   "interaction_type": "tablet_size",
+   "clickable": true
+  },
+  {
+   "node": "Tablet_Screen",
+   "interaction_id": "tablet_screen",
+   "interaction_type": "tablet_draw",
+   "clickable": true
+  },
+  {
    "node": "Tablet_Root",
    "interaction_id": "tablet",
-   "interaction_type": "tablet_draw",
+   "interaction_type": "tablet_focus",
+   "clickable": true
+  },
+  {
+   "node": "Window_Glass",
+   "interaction_id": "window",
+   "interaction_type": "window_storm",
    "clickable": true
   }
  ],
@@ -236,6 +346,7 @@
    "B": "monitor glow for a uniform screen of radiance 1, tint with the average screen colour"
   },
   "scales": {
+   "win": 0.5954763293266296,
    "lmS": [
     1.6,
     4.0,
@@ -246,7 +357,13 @@
     4.0,
     0.12
    ],
-   "decal_glow": 0.323342701792717
+   "decal_glow": 0.3233432963490486
+  },
+  "lightning": {
+   "static": "textures/lmS_w.jpg",
+   "desk": "textures/lmK_w.jpg",
+   "encoding": "(texel/255)^2, normalised",
+   "note": "light of LGT_Lightning through the window bars; also used at a low level for the glow of the city"
   },
   "maps": {
    "static": {
@@ -278,7 +395,6 @@
     "Tablet_Root",
     "Prop_Mug",
     "Prop_Notebook",
-    "Fluid_Root",
     "Contact_Root"
    ],
    "channels": {
@@ -288,6 +404,64 @@
   },
   "note": "Movable objects are NOT in the light maps and cast no baked shadows. Do not add dynamic lights on top of MAT_Static / MAT_Desk / MAT_Wall: that would count the light twice.",
   "decal_glow_level": 1
+ },
+ "window": {
+  "node": "Window_Glass",
+  "opening": {
+   "x": [
+    -0.17,
+    1.8
+   ],
+   "y": [
+    0.735,
+    2.1
+   ],
+   "z": -0.62,
+   "glass_z": -0.67
+  },
+  "plate": {
+   "texture": "textures/city.webp",
+   "encoding": "(texel/255)^3 * 9",
+   "tan_x": [
+    -0.35,
+    0.95
+   ],
+   "tan_y": [
+    -0.42,
+    0.4467
+   ],
+   "horizon": -0.055
+  },
+  "sky": "textures/sky.jpg: R clouds, G ground and trees, B twinkle id"
+ },
+ "fountain": {
+  "root": "Fountain_Root",
+  "water_radius": 0.0846,
+  "water_level": 0.049,
+  "floor": 0.018,
+  "rim_radius": 0.0985,
+  "rim": 0.058,
+  "ring": {
+   "count": 12,
+   "radius": 0.052,
+   "y": 0.0535
+  },
+  "centre": {
+   "radius": 0.0062,
+   "y": 0.06
+  },
+  "leds": {
+   "outer": {
+    "count": 12,
+    "radius": 0.067,
+    "phase_deg": 15
+   },
+   "inner": {
+    "count": 6,
+    "radius": 0.03,
+    "phase_deg": 30
+   }
+  }
  },
  "lights": {
   "LGT_Lamp": {
@@ -487,6 +661,76 @@
    "spread_deg": 80.0,
    "radiance": 16.2975
   },
+  "LGT_Window": {
+   "type": "area",
+   "position": [
+    0.815,
+    1.4175,
+    -0.624
+   ],
+   "direction": [
+    -0.0,
+    0.0,
+    1.0
+   ],
+   "energy_w": 2.4000000953674316,
+   "color_linear": [
+    0.56,
+    0.7,
+    1.0
+   ],
+   "size": [
+    1.9700000286102295,
+    1.3650000095367432
+   ],
+   "right": [
+    -1.0,
+    -0.0,
+    -0.0
+   ],
+   "up": [
+    -0.0,
+    1.0,
+    -0.0
+   ],
+   "spread_deg": 180.0,
+   "radiance": 0.2841
+  },
+  "LGT_Lightning": {
+   "type": "area",
+   "position": [
+    1.05,
+    2.35,
+    -2.92
+   ],
+   "direction": [
+    -0.21435,
+    -0.45728,
+    0.86311
+   ],
+   "energy_w": 100.0,
+   "color_linear": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.46000000834465027,
+    0.46000000834465027
+   ],
+   "right": [
+    -0.97052,
+    0.0,
+    -0.24102
+   ],
+   "up": [
+    -0.11021,
+    0.88933,
+    0.44379
+   ],
+   "spread_deg": 180.0,
+   "radiance": 150.43
+  },
   "LGT_LampBounce": {
    "type": "area",
    "position": [
@@ -636,20 +880,45 @@
    "shape": "box",
    "footprint": [
     [
-     -0.2145,
-     0.28914
+     -0.22046,
+     0.28841
     ],
     [
-     0.17457,
-     0.33691
+     0.18053,
+     0.33764
     ],
     [
-     0.2065,
-     0.07686
+     0.21246,
+     0.07759
     ],
     [
-     -0.18257,
-     0.02909
+     -0.18853,
+     0.02836
+    ]
+   ],
+   "y": [
+    0.749,
+    0.763
+   ]
+  },
+  "Collider_Plinth": {
+   "shape": "box",
+   "footprint": [
+    [
+     -0.10424,
+     0.04263
+    ],
+    [
+     -0.01337,
+     0.02824
+    ],
+    [
+     -0.02776,
+     -0.06263
+    ],
+    [
+     -0.11863,
+     -0.04824
     ]
    ],
    "y": [
@@ -657,29 +926,29 @@
     0.762
    ]
   },
-  "Collider_Plinth": {
+  "Collider_Fountain": {
    "shape": "box",
    "footprint": [
     [
-     0.40402,
-     -0.03612
+     0.45242,
+     0.0852
     ],
     [
-     0.61632,
-     0.02879
+     0.6272,
+     0.02158
     ],
     [
-     0.65198,
-     -0.08788
+     0.56358,
+     -0.1532
     ],
     [
-     0.43968,
-     -0.15279
+     0.3888,
+     -0.08958
     ]
    ],
    "y": [
     0.75,
-    0.782
+    0.808
    ]
   },
   "Collider_Books": {
@@ -767,6 +1036,14 @@
     0.06349
    ]
   },
+  "Anchor_CardHover": {
+   "parent": null,
+   "translation": [
+    -0.128,
+    0.985,
+    0.15
+   ]
+  },
   "Anchor_DeskSurface": {
    "parent": null,
    "translation": [
@@ -787,6 +1064,14 @@
     0,
     0,
     0.75126
+   ]
+  },
+  "Anchor_FountainCenter": {
+   "parent": null,
+   "translation": [
+    0.508,
+    0.85,
+    -0.034
    ]
   },
   "Anchor_LampLight": {
@@ -847,6 +1132,22 @@
     0.02498
    ]
   },
+  "Anchor_TabletCenter": {
+   "parent": null,
+   "translation": [
+    0.00394,
+    0.7625,
+    0.18397
+   ]
+  },
+  "Anchor_TabletFocus": {
+   "parent": null,
+   "translation": [
+    -0.0247,
+    1.2825,
+    0.41722
+   ]
+  },
   "Books_Stack": {
    "parent": null,
    "translation": [
@@ -854,35 +1155,166 @@
     0.75,
     0
    ],
-   "triangles": 680,
+   "triangles": 770,
    "materials": [
     "MAT_Static"
    ]
   },
-  "Contact_Card": {
-   "parent": "Contact_Root",
+  "Card_Button": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.031,
+    0.0017,
+    0.013
+   ],
+   "triangles": 360,
+   "materials": [
+    "MAT_Steel"
+   ]
+  },
+  "Card_Capsule": {
+   "parent": "Card_Pivot",
+   "translation": [
+    -0.0245,
+    0.0023,
+    0.0185
+   ],
+   "triangles": 42,
+   "materials": [
+    "MAT_Capsule"
+   ]
+  },
+  "Card_CapsuleRim": {
+   "parent": "Card_Pivot",
+   "translation": [
+    -0.0245,
+    0.0017,
+    0.0185
+   ],
+   "triangles": 288,
+   "materials": [
+    "MAT_Brass"
+   ]
+  },
+  "Card_Dial": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.031,
+    0.0017,
+    0.013
+   ],
+   "triangles": 1724,
+   "materials": [
+    "MAT_Brass",
+    "MAT_Ink"
+   ]
+  },
+  "Card_DialRim": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.031,
+    0.0017,
+    0.013
+   ],
+   "triangles": 384,
+   "materials": [
+    "MAT_Graphite"
+   ]
+  },
+  "Card_Edge": {
+   "parent": "Card_Pivot",
    "translation": [
     0,
     0,
     0
    ],
-   "triangles": 1135,
+   "triangles": 80,
    "materials": [
-    "MAT_Dynamic"
+    "MAT_Glow"
+   ]
+  },
+  "Card_Go_Label": {
+   "parent": "Card_Go",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 557,
+   "materials": [
+    "MAT_Ink2"
+   ]
+  },
+  "Card_Go": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.0205,
+    -0.0017,
+    -0.0195
+   ],
+   "triangles": 250,
+   "materials": [
+    "MAT_Brass"
+   ]
+  },
+  "Card_Switch": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.0267,
+    0.0017,
+    -0.0165
+   ],
+   "triangles": 286,
+   "materials": [
+    "MAT_Ink",
+    "MAT_Steel"
+   ]
+  },
+  "Card_SwitchRim": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0.031,
+    0.0017,
+    -0.0165
+   ],
+   "triangles": 322,
+   "materials": [
+    "MAT_Graphite"
+   ]
+  },
+  "Contact_Card": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 316,
+   "materials": [
+    "MAT_Brass",
+    "MAT_Card"
+   ]
+  },
+  "Card_Pivot": {
+   "parent": "Contact_Root",
+   "translation": [
+    0,
+    0.0017,
+    0
    ]
   },
   "Contact_Root": {
    "parent": null,
    "translation": [
-    -0.322,
-    0.7504,
-    0.268
+    -0.318,
+    0.7503,
+    0.262
    ],
    "rotation_xyzw": [
     0,
-    0.09585,
+    0.10453,
     0,
-    0.9954
+    0.99452
    ]
   },
   "CRT_Body": {
@@ -892,7 +1324,7 @@
     0,
     0
    ],
-   "triangles": 6761,
+   "triangles": 8089,
    "materials": [
     "MAT_Static"
    ]
@@ -946,7 +1378,7 @@
     0,
     0.99939
    ],
-   "triangles": 92,
+   "triangles": 98,
    "materials": [
     "MAT_Static"
    ]
@@ -984,7 +1416,7 @@
     0,
     0
    ],
-   "triangles": 8856,
+   "triangles": 35568,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1004,9 +1436,9 @@
   "Demo_Root": {
    "parent": null,
    "translation": [
-    0.57996,
-    0.8198,
-    -0.03357
+    -0.066,
+    0.7998,
+    -0.01
    ],
    "rotation_xyzw": [
     0,
@@ -1042,7 +1474,7 @@
     0,
     0
    ],
-   "triangles": 1324,
+   "triangles": 1574,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1079,54 +1511,60 @@
     0.158
    ]
   },
-  "Fluid_Glass": {
-   "parent": "Fluid_Root",
+  "Fountain_Bowl": {
+   "parent": "Fountain_Root",
    "translation": [
     0,
     0,
     0
    ],
-   "triangles": 188,
+   "triangles": 6264,
    "materials": [
-    "MAT_Fluid_Glass"
+    "MAT_Static"
    ]
   },
-  "Fluid_Surface": {
-   "parent": "Fluid_Root",
-   "translation": [
-    0,
-    0.056,
-    0
-   ],
-   "triangles": 3200,
-   "materials": [
-    "MAT_Fluid_Water"
-   ]
-  },
-  "Fluid_Volume": {
-   "parent": "Fluid_Root",
+  "Fountain_LED": {
+   "parent": "Fountain_Root",
    "translation": [
     0,
     0,
     0
    ],
-   "triangles": 478,
+   "triangles": 3312,
    "materials": [
-    "MAT_Fluid_Water"
+    "MAT_Fountain_LED"
    ]
   },
-  "Fluid_Root": {
+  "Fountain_Nozzle": {
+   "parent": "Fountain_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 6712,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Fountain_Water": {
+   "parent": "Fountain_Root",
+   "translation": [
+    0,
+    0.049,
+    0
+   ],
+   "triangles": 2752,
+   "materials": [
+    "MAT_Water"
+   ]
+  },
+  "Fountain_Root": {
    "parent": null,
    "translation": [
-    0.47944,
-    0.782,
-    -0.08103
-   ],
-   "rotation_xyzw": [
-    0,
-    -0.26724,
-    0,
-    0.96363
+    0.508,
+    0.75,
+    -0.034
    ]
   },
   "Lamp_Arm": {
@@ -1136,7 +1574,7 @@
     -0.75,
     0.262
    ],
-   "triangles": 4783,
+   "triangles": 6127,
    "materials": [
     "MAT_Static"
    ]
@@ -1160,7 +1598,7 @@
     0,
     0
    ],
-   "triangles": 6204,
+   "triangles": 8556,
    "materials": [
     "MAT_Static"
    ]
@@ -1212,7 +1650,7 @@
     0,
     0
    ],
-   "triangles": 1842,
+   "triangles": 1982,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1254,7 +1692,7 @@
     0,
     0.96992
    ],
-   "triangles": 238,
+   "triangles": 250,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1284,7 +1722,7 @@
     0,
     0.96992
    ],
-   "triangles": 238,
+   "triangles": 250,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1314,7 +1752,7 @@
     0,
     0.96992
    ],
-   "triangles": 238,
+   "triangles": 250,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1370,7 +1808,7 @@
     0,
     0.91699
    ],
-   "triangles": 174,
+   "triangles": 178,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1412,7 +1850,7 @@
     0,
     0.91699
    ],
-   "triangles": 174,
+   "triangles": 178,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1454,7 +1892,7 @@
     0,
     0.91699
    ],
-   "triangles": 172,
+   "triangles": 178,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1466,7 +1904,7 @@
     0,
     0
    ],
-   "triangles": 1592,
+   "triangles": 1814,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1485,30 +1923,6 @@
     0.99581
    ]
   },
-  "Plant_Leaves": {
-   "parent": null,
-   "translation": [
-    0,
-    0,
-    0
-   ],
-   "triangles": 3780,
-   "materials": [
-    "MAT_Leaf"
-   ]
-  },
-  "Plant_Stems": {
-   "parent": null,
-   "translation": [
-    0,
-    0,
-    0
-   ],
-   "triangles": 3820,
-   "materials": [
-    "MAT_Dynamic"
-   ]
-  },
   "Prop_Mug_Body": {
    "parent": "Prop_Mug",
    "translation": [
@@ -1516,7 +1930,7 @@
     0,
     0
    ],
-   "triangles": 1661,
+   "triangles": 1849,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1524,9 +1938,9 @@
   "Prop_Mug": {
    "parent": null,
    "translation": [
-    -0.176,
+    -0.196,
     0.75,
-    -0.172
+    -0.178
    ],
    "rotation_xyzw": [
     0,
@@ -1542,7 +1956,7 @@
     0,
     0
    ],
-   "triangles": 284,
+   "triangles": 310,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1564,9 +1978,9 @@
   "Prop_Pencil": {
    "parent": null,
    "translation": [
-    0.036,
-    0.7616,
-    0.217
+    0.046,
+    0.7681,
+    0.205
    ],
    "rotation_xyzw": [
     0.36878,
@@ -1574,7 +1988,7 @@
     -0.59017,
     0.38055
    ],
-   "triangles": 638,
+   "triangles": 750,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1582,17 +1996,17 @@
   "Stone_Plinth": {
    "parent": null,
    "translation": [
-    0.528,
+    -0.066,
     0.75,
-    -0.062
+    -0.01
    ],
    "rotation_xyzw": [
     0,
-    -0.14781,
+    0.07846,
     0,
-    0.98902
+    0.99692
    ],
-   "triangles": 120,
+   "triangles": 147,
    "materials": [
     "MAT_Static"
    ]
@@ -1604,7 +2018,211 @@
     0,
     0
    ],
-   "triangles": 884,
+   "triangles": 1544,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_Glass": {
+   "parent": "Tablet_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 322,
+   "materials": [
+    "MAT_Tablet_Glass"
+   ]
+  },
+  "Tablet_KeyBrush_Icon": {
+   "parent": "Tablet_KeyBrush",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 10,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeyBrush": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    -0.0905
+   ],
+   "triangles": 204,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeyClear_Icon": {
+   "parent": "Tablet_KeyClear",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 10,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeyClear": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    0.0655
+   ],
+   "triangles": 206,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeyColor_Icon": {
+   "parent": "Tablet_KeyColor",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 36,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeyColor": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    -0.0405
+   ],
+   "triangles": 204,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeyEraser_Icon": {
+   "parent": "Tablet_KeyEraser",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 12,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeyEraser": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    -0.0655
+   ],
+   "triangles": 204,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeySave_Icon": {
+   "parent": "Tablet_KeySave",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 12,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeySave": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    0
+   ],
+   "triangles": 414,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeySend_Icon": {
+   "parent": "Tablet_KeySend",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 16,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeySend": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    0.0905
+   ],
+   "triangles": 206,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_KeyUndo_Icon": {
+   "parent": "Tablet_KeyUndo",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 32,
+   "materials": [
+    "MAT_Icon"
+   ]
+  },
+  "Tablet_KeyUndo": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    0.0405
+   ],
+   "triangles": 206,
+   "materials": [
+    "MAT_Dynamic"
+   ]
+  },
+  "Tablet_LED": {
+   "parent": "Tablet_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 44,
+   "materials": [
+    "MAT_Glow"
+   ]
+  },
+  "Tablet_Ring": {
+   "parent": "Tablet_Root",
+   "translation": [
+    -0.1635,
+    0.0125,
+    0
+   ],
+   "triangles": 2238,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1612,13 +2230,25 @@
   "Tablet_Screen": {
    "parent": "Tablet_Root",
    "translation": [
-    0.026,
-    0.0108,
+    0.03,
+    0.0123,
     0
    ],
    "triangles": 2,
    "materials": [
     "MAT_Tablet_Screen"
+   ]
+  },
+  "Tablet_Strip": {
+   "parent": "Tablet_Root",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 893,
+   "materials": [
+    "MAT_Dynamic"
    ]
   },
   "Tablet_Root": {
@@ -1642,9 +2272,33 @@
     1.35,
     -0.62
    ],
-   "triangles": 2,
+   "triangles": 8,
    "materials": [
     "MAT_Wall"
+   ]
+  },
+  "Window_Frame": {
+   "parent": null,
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 932,
+   "materials": [
+    "MAT_Static"
+   ]
+  },
+  "Window_Glass": {
+   "parent": null,
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 2,
+   "materials": [
+    "MAT_Window"
    ]
   }
  }

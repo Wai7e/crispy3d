@@ -32,7 +32,7 @@ function heroIntro() {
    WebGL hero — The Artist's Desk (js/desk/*). Loaded as a module, on top of the poster image.
    ============================================================ */
 function initDesk() {
-  import('./desk/index.js?v=23')
+  import('./desk/index.js?v=24')
     .then(m => m.mountDesk({ projects: PROJECTS, lenis, reduced }))
     .catch(e => { console.warn('[desk]', e); $('.hero').classList.add('is-static'); });
 }
