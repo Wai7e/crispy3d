@@ -653,6 +653,11 @@ section{padding-block:clamp(90px,12vw,170px)}
 .desk__tools:focus-within:has(:focus-visible) button{pointer-events:auto}
 .desk__tools button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 0 0 1px rgba(226,195,155,.55)}
 .desk button:focus-visible,.desk a:focus-visible,.hero__cta a:focus-visible,.work:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.desk__sound{position:absolute;left:var(--gutter);bottom:22px;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:999px;font-size:12.5px;font-weight:600;transition:color .3s,right .5s var(--ease)}
+.desk__sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.desk__sound .on,.desk__sound[aria-pressed=true] .off{display:none}
+.desk__sound[aria-pressed=true]{color:var(--accent)}
+.desk__sound[aria-pressed=true] .on{display:inline}
 .desk__reset{position:absolute;right:var(--gutter);bottom:58px;height:34px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted);background:rgba(10,10,10,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:color .3s}
 .desk__reset:hover{color:var(--fg)}
 .desk__reset[hidden]{display:none}
@@ -673,6 +678,9 @@ section{padding-block:clamp(90px,12vw,170px)}
   .hero--desk .hero__veil{background:linear-gradient(180deg,rgba(7,7,8,.66),rgba(7,7,8,.42) 40%,transparent 56%,transparent 90%,var(--bg) 100%)}
   .hero--desk .hero__scroll{display:none}
   .desk__close{top:88px}
+  /* phones: next to the "available" chip, and beside ✕ in a close-up */
+  .desk__sound{left:auto;right:var(--gutter);bottom:auto;top:clamp(84px,12svh,150px);width:40px;padding:0;justify-content:center}.desk__sound span{display:none}
+  .hero.is-focus .desk__sound{top:92px;right:calc(var(--gutter) + 60px)}
   .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.desk__bar[data-for=card]{justify-content:center}.desk__bar[data-for=fountain] .desk__meta{width:auto}.desk__time{display:none}.desk__tools [data-desk=tablet]{display:none}.hero.is-focus .desk__bar{transform:none}
   .desk__meta{flex:1;flex-direction:column;gap:0;align-items:center}.desk__title{max-width:42vw;font-size:14px}
   .desk__reset{bottom:20px;right:14px}
