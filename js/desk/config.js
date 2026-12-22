@@ -31,7 +31,7 @@ export const CRT = {
   flicker: .012, bloomLift: .10, switchMs: 300, powerOffMs: 420, powerOnMs: 620, res: [1024, 768],
 };
 
-export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1150, fountain: { yaw: -10, pitch: 15, maxYaw: 52 } };
+export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1150, fountain: { yaw: -10, pitch: 15, minYaw: -12, maxYaw: 66, maxPitch: 40 } };
 
 // The storm outside. cityLight is what the window throws into the room between flashes; flash* scale the lightning.
 export const STORM = { rain: 26, firstStrike: 5.5, every: [11, 24], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 11 };

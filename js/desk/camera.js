@@ -26,7 +26,7 @@ export function createRig(anchors, vfov, { reduced }) {
     cam, orbit, get portrait() { return portrait; }, get mode() { return mode; }, get k() { return k; }, set k(v) { k = v; }, get halfWidth() { return hw; },
     /** start a move to another pose; the caller animates k from 0 to 1 */
     go(m) { from.p.copy(p); from.t.copy(t); from.s = to.now ? [...to.now] : [0, 0]; pk0 = pk; mode = m; k = 0; if (m === 'fountain') orbit.yaw = orbit.pitch = orbit.gy = orbit.gp = 0; },
-    turn(dx, dy) { orbit.gy = clamp(orbit.gy - dx, -CAMERA.fountain.maxYaw, CAMERA.fountain.maxYaw); orbit.gp = clamp(orbit.gp + dy, 4 - CAMERA.fountain.pitch, 52 - CAMERA.fountain.pitch); },
+    turn(dx, dy) { orbit.gy = clamp(orbit.gy - dx, CAMERA.fountain.minYaw, CAMERA.fountain.maxYaw); orbit.gp = clamp(orbit.gp + dy, 4 - CAMERA.fountain.pitch, CAMERA.fountain.maxPitch - CAMERA.fountain.pitch); },
     resize(w, h) {
       aspect = w / h; portrait = aspect < .82; cam.aspect = aspect;
       if (portrait) {
