@@ -359,7 +359,7 @@
   "note": "Same maps at full bake resolution, same UVs. The website swaps them in after start on strong graphics cards only."
  },
  "lightmaps": {
-  "encoding": "value = (texel/255)^2 * scale[channel]; value is outgoing radiance divided by albedo (irradiance / pi)",
+  "encoding": "value = (1001^(texel/255) - 1) / 1000 * scale[channel]; value is outgoing radiance divided by albedo (irradiance / pi)",
   "channels": {
    "R": "how open a spot is (ambient occlusion in white light), not a light of its own",
    "G": "desk lamp incl. what the closed room hands back, luminance, tint with lamp colour",
@@ -387,7 +387,7 @@
   "day": {
    "static": "textures/lmS_d.jpg",
    "desk": "textures/lmK_d.jpg",
-   "encoding": "(texel/255)^2 * scales.day, linear RGB",
+   "encoding": "(1001^(texel/255) - 1) / 1000 * scales.day, linear RGB",
    "note": "rainy sky through the window and its bounce in a closed room; nothing shines from behind the camera. Scaled down and tinted blue it is the night light as well"
   },
   "lightning": {
@@ -452,11 +452,12 @@
    "glass_z": -0.76
   },
   "outside": {
-   "tan_x": [
-    -0.12,
-    0.9
+   "projection": "cylinder around the eye: u = azimuth in radians, v = height / horizontal distance",
+   "azimuth": [
+    -1.25,
+    1.15
    ],
-   "tan_y": [
+   "height": [
     -0.24,
     0.44
    ],
@@ -467,11 +468,11 @@
    "sky": "textures/out_sky.jpg: R clouds, G land"
   },
   "day": {
-   "tan_x": [
-    -0.66,
-    0.66
+   "azimuth": [
+    -1.2,
+    1.2
    ],
-   "tan_y": [
+   "height": [
     -0.36,
     0.46
    ],

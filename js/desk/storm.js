@@ -33,7 +33,7 @@ function noiseTexture(n = 128) {
 export function createStorm(renderer, light, q, { reduced }) {
   const U = light.U, Q = q.storm, res = Q.res, N = Q.drops, half = { type: T.HalfFloatType, generateMipmaps: false, depthBuffer: false };
   const noise = noiseTexture();
-  const rtOut = new T.WebGLRenderTarget(Q.view, Math.round(Q.view * OUT.h / OUT.w), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.MirroredRepeatWrapping, wrapT: T.ClampToEdgeWrapping, depthBuffer: false });
+  const rtOut = new T.WebGLRenderTarget(Q.view, Math.round(Q.view * 2 / 3), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.MirroredRepeatWrapping, wrapT: T.ClampToEdgeWrapping, depthBuffer: false });
   const rtFog = new T.WebGLRenderTarget(res >> 1, Math.round(res * H / W / 2), { ...half, format: T.RGFormat });
   const rtTrail = new T.WebGLRenderTarget(res, Math.round(res * H / W), { ...half, format: T.RedFormat });
   const rtBeads = new T.WebGLRenderTarget(Q.tile, Q.tile, { depthBuffer: true, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }), TILE = .34;
@@ -47,18 +47,21 @@ export function createStorm(renderer, light, q, { reduced }) {
     fragmentShader: /* glsl */`
       varying vec2 u; uniform sampler2D uNight, uFore, uFl, uSky, uNz, uBolt; uniform vec4 uFlash, uBoltR, uWind, uOutR; uniform vec3 uNM; uniform float uSt;
       const vec4 R = vec4(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)}, ${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}); const float SHORE = ${SHORE.toFixed(5)}; const vec3 FC = vec3(.62, .77, 1.);
-      vec3 dec(vec3 c){ return c * c * c * 9.; }
+      vec3 dec(vec3 c){ return c * c * c * 9.; } vec2 pic(vec2 d, vec3 m){      // view direction (tangents) -> place in the wrapped picture; close to its border the picture is stretched, so it never ends and never repeats
+        vec2 h = R.zw * .5, x = (vec2(atan(d.x), d.y / sqrt(1. + d.x * d.x)) * m.x + m.yz - R.xy - h) / h, a = abs(x), k = vec2(.90, .72);
+        return R.xy + h + h * mix(x, sign(x) * (k + (1. - k) * (1. - exp((k - a) / (1. - k)))), step(k, a));
+      }
       // sky and far bank, without the river
       vec3 far(vec2 p, float lod){
-        float ty = R.y + p.y * R.w, a = textureLod(uSky, vec2(p.x * .60 + uWind.y, p.y * .82 + .10), lod).r, b = textureLod(uSky, vec2(p.x * .92 + .37 + uWind.y * 1.9, p.y * 1.10), lod).r, c = a * .62 + b * .38, land = textureLod(uSky, p, max(lod - 1., 0.)).g;
-        vec2 d = (p - uFlash.xy) * vec2(1.5, 1.); float fall = 1. / (1. + dot(d, d) * 7.), f = textureLod(uFl, p, lod).r, up = max(ty, 0.);
+        float ty = R.y + p.y * R.w, a = textureLod(uSky, vec2(p.x * .92 + uWind.y * .65, p.y * .82 + .10), lod).r, b = textureLod(uSky, vec2(p.x * 1.42 + .37 + uWind.y * 1.24, p.y * 1.10), lod).r, c = a * .62 + b * .38, land = textureLod(uSky, p, max(lod - 1., 0.)).g;
+        vec2 d = (p - uFlash.xy) * vec2(3.53, 1.); float fall = 1. / (1. + dot(d, d) * 7.), f = textureLod(uFl, p, lod).r, up = max(ty, 0.);
         vec3 s = vec3(.0090, .0135, .0230) * (.22 + 1.9 * c * c) + vec3(.026, .021, .020) * exp(-up / .075) * (.20 + c) + FC * uFlash.z * (c * c * 1.7 + .05) * fall;
         vec2 k = (p - uBoltR.xy) / uBoltR.zw; float bo = 0.; if (uFlash.w > .002 && min(k.x, k.y) > 0. && max(k.x, k.y) < 1.) bo = uFlash.w * textureLod(uBolt, k, max(lod - 1., 0.)).r * smoothstep(1., .62, k.y);
-        vec3 n = dec(textureLod(uNight, p, lod).rgb); vec2 g = p * vec2(60., 40.); vec4 w = textureLod(uNz, p * vec2(5.1, 3.3) + vec2(uSt * .23, uSt * .61), 0.); n *= 1. - .34 * land * smoothstep(.45, .80, w.b);   // sheets of rain pass in front of the lights
+        vec3 n = dec(textureLod(uNight, p, lod).rgb); vec4 w = textureLod(uNz, p * vec2(12., 3.3) + vec2(uSt * .23, uSt * .61), 0.); n *= 1. - .34 * land * smoothstep(.45, .80, w.b);   // sheets of rain pass in front of the lights
         return s * (1. - land) + n + FC * uFlash.z * f * f * mix(fall, 1., .5) * 1.05 + vec3(.80, .88, 1.) * bo;      // it strikes the river, in front of the town
       }
       void main(){
-        vec2 t = (uOutR.xy + u * uOutR.zw) * uNM.x + uNM.yz, pu = (t - R.xy) / R.zw; vec3 col; float gust = uWind.x;
+        vec2 t = pic(uOutR.xy + u * uOutR.zw, uNM), pu = (t - R.xy) / R.zw; vec3 col; float gust = uWind.x;
         if (t.y > SHORE) col = far(pu, 0.);
         else {                                                                      // the river: every pixel mirrors a tall stretch of the far bank, broken up by the waves
           float D = 14. / -t.y; vec2 g = vec2(t.x * D, D); float near = smoothstep(330., 70., D);
@@ -78,7 +81,7 @@ export function createStorm(renderer, light, q, { reduced }) {
         vec2 d = vec2((lag * 1.5 - .28) * .042, -.008 * lag) * hgt * gust + ((lf.rg - .5) * .013 + (lf2.rg - .5) * .0050) * (.25 + gust) * hgt;
         vec2 uf = pu - d / R.zw; float sw = min(texture2D(uFl, pu).b, texture2D(uFl, uf).b); uf = mix(pu, uf, step(.5, sw));
         vec4 fo = texture2D(uFore, uf); float ff = texture2D(uFl, uf).g; vec3 fc = min(dec(fo.rgb), vec3(3.2)) * (sw > .5 ? .82 + .36 * lf.b : 1.) + FC * uFlash.z * ff * ff * .95; col = mix(col, fc, fo.a);
-        gl_FragColor = vec4(col, 1.);
+        gl_FragColor = vec4(col * ${LIGHT.night.out.toFixed(2)}, 1.);
       }`,
   })); compose.frustumCulled = false;
   const D4 = [DAY.x, DAY.y, DAY.w, DAY.h].map(v => v.toFixed(3)).join(', ');
@@ -86,17 +89,20 @@ export function createStorm(renderer, light, q, { reduced }) {
     uniforms: S, depthTest: false, depthWrite: false, transparent: true, vertexShader: QUAD,
     fragmentShader: /* glsl */`
       varying vec2 u; uniform sampler2D uBack, uCloud, uMist, uNear, uNz; uniform vec4 uOutR, uWind; uniform vec3 uDM; uniform float uSt, uDay, uGain;
-      const vec4 R = vec4(${D4}); vec3 dec(vec3 c){ return pow(c, vec3(2.2)) * ${DAY.max.toFixed(2)}; }
+      const vec4 R = vec4(${D4}); vec3 dec(vec3 c){ return pow(c, vec3(2.2)) * ${DAY.max.toFixed(2)}; } vec2 pic(vec2 d, vec3 m){      // view direction (tangents) -> place in the wrapped picture; close to its border the picture is stretched, so it never ends and never repeats
+        vec2 h = R.zw * .5, x = (vec2(atan(d.x), d.y / sqrt(1. + d.x * d.x)) * m.x + m.yz - R.xy - h) / h, a = abs(x), k = vec2(.90, .72);
+        return R.xy + h + h * mix(x, sign(x) * (k + (1. - k) * (1. - exp((k - a) / (1. - k)))), step(k, a));
+      }
       vec4 mist(vec2 p){ vec4 m = texture2D(uMist, p); return vec4(dec(m.rgb) * m.a, m.a); }
       void main(){
-        vec2 t = (uOutR.xy + u * uOutR.zw) * uDM.x + uDM.yz, p = (t - R.xy) / R.zw; float gust = uWind.x; vec4 hill = texture2D(uBack, p); vec3 col = dec(hill.rgb);
+        vec2 t = pic(uOutR.xy + u * uOutR.zw, uDM), p = (t - R.xy) / R.zw, g = (t + vec2(.66, .36)) / vec2(1.32, .82); const vec2 K = vec2(1.32 / 2.40, 1.); float gust = uWind.x; vec4 hill = texture2D(uBack, p); vec3 col = dec(hill.rgb);
         // cloud: the wind carries it along; two copies, half a period apart, take turns so it never jumps back
-        vec4 n1 = texture2D(uNz, p * vec2(1.3, .9) + vec2(uSt * .0012, 0.)), n2 = texture2D(uNz, p * vec2(3.3, 2.5) - vec2(uSt * .0021, uSt * .0007));
-        vec2 f = vec2(.034, .003) + (n1.rg - .5) * vec2(.026, .022) + (n2.rg - .5) * .012; float a = fract(uSt / 44.), b = fract(uSt / 44. + .5);
+        vec4 n1 = texture2D(uNz, g * vec2(1.3, .9) + vec2(uSt * .0012, 0.)), n2 = texture2D(uNz, g * vec2(3.3, 2.5) - vec2(uSt * .0021, uSt * .0007));
+        vec2 f = (vec2(.034, .003) + (n1.rg - .5) * vec2(.026, .022) + (n2.rg - .5) * .012) * K; float a = fract(uSt / 44.), b = fract(uSt / 44. + .5);
         vec4 m = mix(mist(p - f * (a - .5)), mist(p - f * (b - .5)), abs(1. - 2. * a)); float thin = clamp(.80 + .55 * (n1.b * .6 + n2.a * .4), .7, 1.15); m *= mix(thin, 1., smoothstep(.75, .97, m.a)); m *= min(1., 1. / max(m.a, .001));
         vec3 sky = mix(dec(texture2D(uCloud, p - f * (a - .5) * 1.5).rgb), dec(texture2D(uCloud, p - f * (b - .5) * 1.5).rgb), abs(1. - 2. * a)); col = mix(sky, col * (1. - m.a) + m.rgb, hill.a);      // sky and mist move, the ridge between them does not
         // sheets of rain crossing the valley
-        float sh = smoothstep(.50, .84, texture2D(uNz, vec2(p.x * .85 + p.y * .30 - uSt * .013, p.y * .20 + uSt * .022)).b) * .6 + smoothstep(.55, .9, texture2D(uNz, vec2(p.x * 2.1 + p.y * .7 - uSt * .021, p.y * .5 + uSt * .06)).a) * .4; col = mix(col, vec3(.300, .318, .335), sh * (.07 + .16 * gust));
+        float sh = smoothstep(.50, .84, texture2D(uNz, vec2(g.x * .85 + g.y * .30 - uSt * .013, g.y * .20 + uSt * .022)).b) * .6 + smoothstep(.55, .9, texture2D(uNz, vec2(g.x * 2.1 + g.y * .7 - uSt * .021, g.y * .5 + uSt * .06)).a) * .4; col = mix(col, vec3(.300, .318, .335), sh * (.07 + .16 * gust));
         // the trees in front: the crown leans with the gust, twigs shiver on top of it
         float hgt = .25 + smoothstep(-.36, .40, t.y), lag = texture2D(uNz, vec2(t.x * .55 - uSt * .085, t.y * .3 + uSt * .021)).b; vec4 l1 = texture2D(uNz, t * 5.5 - vec2(uSt * .55, uSt * .17)), l2 = texture2D(uNz, t * 15. - vec2(uSt * 1.1, -uSt * .45));
         vec2 d = vec2((lag * 1.5 - .45) * .016, -.004 * lag) * hgt * gust + ((l1.rg - .5) * .0058 + (l2.rg - .5) * .0020) * (.30 + gust); vec4 n = texture2D(uNear, p - d / R.zw);
@@ -114,13 +120,13 @@ export function createStorm(renderer, light, q, { reduced }) {
     vertexShader: /* glsl */`
       attribute vec4 iA; attribute float iB; uniform vec4 uFlash, uWind, uOutR; uniform vec3 uRM; uniform float uFall, uDay, px; varying vec2 p; varying vec3 c;
       void main(){
-        p = position.xy; vec2 r0 = uOutR.xy * uRM.x + uRM.yz, rs = uOutR.zw * uRM.x; bool l = iB < .36 && uDay < .5; float z = l ? 17. + 13. * iA.z : 1.7 + 24. * iA.z * iA.z, vf = .84 + .32 * iA.w, wind = 1.4 + 6.2 * uWind.x;
+        p = position.xy; vec2 e0 = atan(vec2(uOutR.x, uOutR.x + uOutR.z)); float cm = cos(max(max(e0.x, -e0.y), 0.)); vec2 r0 = vec2(e0.x, min(uOutR.y, uOutR.y * cm)) * uRM.x + uRM.yz, rs = vec2(e0.y - e0.x, uOutR.w * cm) * uRM.x; bool l = iB < .36 && uDay < .5; float z = l ? 17. + 13. * iA.z : 1.7 + 24. * iA.z * iA.z, vf = .84 + .32 * iA.w, wind = 1.4 + 6.2 * uWind.x;
         vec2 span = l ? vec2(.36, .40) : rs * 1.2, o = l ? vec2(.262, -.105) : r0 + rs * .5, f = vec2(fract(iA.x + uWind.z / (z * span.x)), 1. - fract(iA.y + uFall * vf / (z * span.y))), q = o + (f - .5) * span;
         vec2 e = l ? smoothstep(vec2(0.), vec2(.22), f) * smoothstep(vec2(1.), vec2(.78), f) : vec2(1.);
         vec2 L = vec2(wind, -9. * vf) * .030 / z, n = normalize(vec2(-L.y, L.x)); float w0 = .0012 / z, w = sqrt(w0 * w0 + .0010 * .0010 + px * px * .3);
         vec3 P = vec3(q * z, z) - vec3(6.55, -.85, 25.5); float d2 = dot(P, P);
         c = mix(vec3(1., .74, .46) * (26. / (d2 + 1.6) + .045) + vec3(.085, .098, .120) + vec3(.62, .77, 1.) * uFlash.z * 2.2, vec3(.92, .97, 1.03), uDay) * (w0 / w) * 1.25 * e.x * e.y;
-        q += L * (p.y * .5) * (1. + w / length(L)) + n * p.x * w * 1.6; gl_Position = vec4((q - r0) / rs * 2. - 1., 0., 1.);
+        q += L * (p.y * .5) * (1. + w / length(L)) + n * p.x * w * 1.6; vec2 b = (q - uRM.yz) / uRM.x; b.x = clamp(b.x, -1.5, 1.5); vec2 v = vec2(tan(b.x), b.y / cos(b.x)); gl_Position = vec4((v - uOutR.xy) / uOutR.zw * 2. - 1., 0., 1.);
       }`,
     fragmentShader: 'varying vec2 p; varying vec3 c; void main(){ gl_FragColor = vec4(c * exp(-p.x * p.x * 3.2) * smoothstep(1., .55, abs(p.y)), 1.); }',
   })); rain.frustumCulled = false;
@@ -251,12 +257,12 @@ export function createStorm(renderer, light, q, { reduced }) {
   }
   /** tan-space x of the strike; at most one strike every 1.3 s and two soft pulses in it, far below any flicker limit */
   function strike(x, power = 1) {
-    if (clock - lastStrike < 1.3) return false; lastStrike = clock; const w = .24, tx = clamp((x ?? pickDir()) * NM.x + NM.y, OUT.x + .02, OUT.x + OUT.w - .02), ux = (tx - OUT.x) / OUT.w, v0 = (SHORE - OUT.y) / OUT.h;
+    if (clock - lastStrike < 1.3) return false; lastStrike = clock; const w = .24, tx = clamp(Math.atan(x ?? pickDir()) * NM.x + NM.y, OUT.x + .02, OUT.x + OUT.w - .02), ux = (tx - OUT.x) / OUT.w, v0 = (SHORE - OUT.y) / OUT.h;
     if (!reduced) paintBolt(); U.uBoltR.value.set(ux - w / OUT.w / 2, v0, w / OUT.w, .56); U.uFlash.value.x = ux; U.uFlash.value.y = v0 + .22 + rnd() * .1;
     strikes.push({ t: clock, k: power * (.8 + rnd() * .4), bolt: !reduced }); onThunder(.5 + rnd() * 1.4, power); return true;
   }
   /** lightning somewhere behind the clouds: a slow faint glow, no bolt and no thunder */
-  function glimmer() { if (clock - lastStrike < 2.6) return; U.uFlash.value.x = .15 + rnd() * .75; U.uFlash.value.y = .45 + rnd() * .4; strikes.push({ t: clock, k: .10 + rnd() * .16, far: true }); }
+  function glimmer() { if (clock - lastStrike < 2.6) return; U.uFlash.value.x = (Math.atan(U.uOutR.value.x + rnd() * U.uOutR.value.z) * NM.x + NM.y - OUT.x) / OUT.w; U.uFlash.value.y = .45 + rnd() * .4; strikes.push({ t: clock, k: .10 + rnd() * .16, far: true }); }
   const level = { sky: 0, bolt: 0 };
   function lightning() {
     let s = 0, b = 0; strikes = strikes.filter(k => clock - k.t < 2.6);
@@ -305,16 +311,25 @@ export function createStorm(renderer, light, q, { reduced }) {
   /* it has been raining for a while before anybody looks */
   keep(() => { for (let i = 0; i < 260; i++) { simulate(1 / 30); paint(1 / 30); } }); strikes = []; clock = 0; lastStrike = -9;
 
+  /** moves (and if need be widens) the rectangle of view directions until everything the camera sees through the pane is in it: circling the fountain it looks far to the side */
+  const ray = new T.Vector3();
+  function reach(c, R) {
+    c.updateMatrixWorld(); const p = c.position, dz = p.z - GZ; if (dz < .02) return; let l = 9, r = -9, b = 9, t = -9;
+    for (let i = 0; i < 4; i++) { ray.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, .5).unproject(c).sub(p); const z = Math.max(-ray.z, .12 * ray.length()), x = ray.x / z, y = ray.y / z; l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, y); t = Math.max(t, y); }
+    l = Math.max(l, (X0 - p.x) / dz) - .07; r = Math.min(r, (1.80 - p.x) / dz) + .07; b = Math.max(b, (Y0 - p.y) / dz) - .05; t = Math.min(t, (Y0 + H - p.y) / dz) + .05; if (r - l < .15 || t - b < .11) return;      // the pane is not in the picture
+    R.z = Math.min(Math.max(R.z, r - l), 2.6); const px = R.z / rtOut.width, x = R.x; R.x = Math.min(Math.max(R.x, r - R.z), l); if (R.x !== x) R.x = Math.round(R.x / px) * px; const top = Math.max(R.y + R.w, t); R.y = Math.max(Math.min(R.y, b), -1); R.w = Math.min(top, 1.2) - R.y;
+  }
+
   let wx = null;
   return {
-    material, mesh: drops, drops: D, view: rtOut, get level() { return level; }, get gust() { return gust; }, set onThunder(f) { onThunder = f; },
+    material, mesh: drops, drops: D, view: rtOut, uniforms: S, get level() { return level; }, get gust() { return gust; }, set onThunder(f) { onThunder = f; },
     /** pictures of the outdoors; each set is loaded when it is first needed */
     setPictures(kind, t) {
       const names = kind === 'day' ? ['uBack', 'uMist', 'uNear', 'uCloud'] : ['uNight', 'uFore', 'uFl', 'uSky']; t.forEach((x, i) => { if (!x) return; x.wrapS = x.wrapT = T.MirroredRepeatWrapping; x.needsUpdate = true; S[names[i]].value?.dispose(); S[names[i]].value = x; }); have[kind] = true;
     }, have,
     /** where the camera looks through the pane: blend of two entries of STORM.views. rect: view directions the picture has to cover; night, day: zoom and shift of the pictures; wet: metres of pane most of the water goes to; dir: view directions lightning may strike in */
-    look(a, b, k) {
-      const R = U.uOutR.value, d = U.uDay.value, m = (v, x, y) => v.set(lerp(x[0], y[0], k), lerp(x[1], y[1], k), lerp(x[2], y[2], k)); R.set(...a.rect.map((v, i) => lerp(v, b.rect[i], k))); m(NM, a.night, b.night); m(DM, a.day, b.day); RM.lerpVectors(NM, DM, d);
+    look(a, b, k, cam) {
+      const R = U.uOutR.value, d = U.uDay.value, m = (v, x, y) => v.set(lerp(x[0], y[0], k), lerp(x[1], y[1], k), lerp(x[2], y[2], k)); R.set(...a.rect.map((v, i) => lerp(v, b.rect[i], k))); reach(cam, R); m(NM, a.night, b.night); m(DM, a.day, b.day); RM.lerpVectors(NM, DM, d);
       const c = k > .5 ? b : a; hotA = clamp(c.wet[0], X0, X0 + W - .1); hotB = clamp(c.wet[1], hotA + .1, X0 + W); hotT = c.dir; U.uOutL.value = Math.log2(rtOut.width / R.z / 1181); rain.material.uniforms.px.value = R.z * RM.x / rtOut.width;
     },
     /** resolution of the picture: near is for looking out of the window */

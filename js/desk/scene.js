@@ -2,7 +2,7 @@
    HeroScene — loads the workstation, wires every object to the shared state, runs the frame loop
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
-import { ASSETS, LIGHT, PORTRAIT, CAMERA, FOUNTAIN, STORM, OUTSIDE, HINTS } from './config.js';
+import { ASSETS, VER, LIGHT, PORTRAIT, CAMERA, FOUNTAIN, STORM, OUTSIDE, HINTS } from './config.js';
 import { createTweens, clamp, damp, lerp, ease } from './state.js';
 import { createLighting } from './lighting.js';
 import { litMaterial, wireMaterial, createDeskBuffer } from './materials.js';
@@ -13,6 +13,7 @@ import { createCard } from './card.js';
 import { createTablet } from './tablet.js';
 import { createPipeline } from './pipeline.js';
 import { createDetail } from './detail.js';
+import { createSmoother } from './lightmaps.js';
 import { createRig } from './camera.js';
 import { createPhysics } from './physics.js';
 import { createSound } from './sound.js';
@@ -20,7 +21,7 @@ import { createSound } from './sound.js';
 const TILES = { Panel_Root: [.215, .150], PanelMode_Root: [.170, .110], Dial_Root: [.140, .140], Tablet_Root: [.250, .185], Prop_Mug: [.120, .120], Prop_Notebook: [.195, .155], Contact_Root: [.076, .056] };
 const MODES = ['render', 'clay', 'wire'], MODE_V = { render: [0, 0], clay: [1, 0], wire: [0, 1] }, MODE_KEY = { render: 'Panel_ModeRender', clay: 'Panel_ModeClay', wire: 'Panel_ModeWire' };
 
-const tex = (name, { srgb, mip, flip = false } = {}) => new T.TextureLoader().loadAsync(ASSETS + 'textures/' + name).then(t => { t.flipY = flip; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.generateMipmaps = !!mip; t.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter; return t; });
+const tex = (name, { srgb, mip, flip = false } = {}) => new T.TextureLoader().loadAsync(ASSETS + 'textures/' + name + VER).then(t => { t.flipY = flip; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.generateMipmaps = !!mip; t.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter; return t; });
 
 export async function createScene({ canvas, host, state, projects, quality: q, reduced, touch, on }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
@@ -31,10 +32,12 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   // pictures of the outdoors: only the set that is needed first, the other one follows when it is asked for
   const SETS = { day: [`day_back${sfx}.webp`, `day_mist${sfx}.webp`, `day_near${sfx}.webp`, `day_sky${sfx}.webp`], night: [`out_night${sfx}.webp`, `out_fore${sfx}.webp`, `out_flash${sfx}.jpg`, `out_sky${sfx}.jpg`] }, sets = {};
   const loadSet = k => (sets[k] ||= Promise.all(SETS[k].map(n => tex(n, { flip: true, mip: true }))).catch(e => { sets[k] = null; throw e; }));
-  const [gltf, man, lmS, lmK, lmSw, lmKw, lmSd, lmKd, room, view0, dec, sketch] = await Promise.all([
-    loader.loadAsync(ASSETS + (q.mobileAssets ? 'crispy_workstation_mobile.glb' : 'crispy_workstation_desktop.glb')), fetch(ASSETS + 'crispy_workstation_manifest.json').then(r => r.json()),
-    tex(`lmS${sfx}.jpg`, { mip: true }), tex(`lmK${sfx}.jpg`, { mip: true }), tex(`lmS_w${sfx}.jpg`, { mip: true }), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex(`lmS_d${sfx}.jpg`, { mip: true }), tex(`lmK_d${sfx}.jpg`, { mip: true }), tex('room.jpg', { flip: true }), loadSet(state.get('outside')), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp').catch(() => null),
+  const [gltf, man, ...pics] = await Promise.all([
+    loader.loadAsync(ASSETS + (q.mobileAssets ? 'crispy_workstation_mobile.glb' : 'crispy_workstation_desktop.glb') + VER), fetch(ASSETS + 'crispy_workstation_manifest.json' + VER).then(r => r.json()),
+    tex(`lmS${sfx}.jpg`, { mip: true }), tex(`lmK${sfx}.jpg`, { mip: true }), tex(`lmS_w${sfx}.jpg`, { mip: true }), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex(`lmS_d${sfx}.jpg`, { mip: true }), tex(`lmK_d${sfx}.jpg`, { mip: true }), tex('room.jpg', { flip: true }), loadSet(state.get('outside')), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp' + VER).catch(() => null),
   ]);
+
+  const iron = createSmoother(renderer), [lmS, lmK, lmSw, lmKw, lmSd, lmKd] = pics.splice(0, 6).map(iron), [room, view0, dec, sketch] = pics;
 
   let need = 3;                                                                     // frames still to draw when idle in reduced-motion mode
   const scene = new T.Scene(); scene.background = new T.Color(.0032, .0031, .0033); scene.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
@@ -112,7 +115,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   state.on('activeProject', i => { crt.show(i, tw, first); invalidate(); }, true);
   /* wireframe of everything on the desk: a separate file, fetched the first time somebody reaches for the WIRE key */
   const lines = wire ? [wire] : []; let wires = null;
-  const loadWires = () => (wires ||= loader.loadAsync(ASSETS + 'crispy_workstation_wire.glb').then(g => {
+  const loadWires = () => (wires ||= loader.loadAsync(ASSETS + 'crispy_workstation_wire.glb' + VER).then(g => {
     const list = []; g.scene.traverse(o => o.isLineSegments && list.push(o));
     for (const o of list) { const host_ = nodes[o.userData.wire_of]; if (!host_) continue; o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); o.material = wireMaterial(light); o.visible = lines[0]?.visible || false; o.renderOrder = 3; host_.add(o); lines.push(o); }
     invalidate();
@@ -303,7 +306,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   /* ---------- frame ---------- */
   /* ---------- the sharp set: 4K maps for graphics cards that can take them, fetched once the scene is up and running well ---------- */
   let sharp = 0, sharpView = false;
-  const get = async (n, up) => { const r = await fetch(`${ASSETS}textures/hi_${n}.avif`); if (!r.ok) throw new Error(n + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: up ? 'flipY' : 'from-image' }); };
+  const get = async (n, up) => { const r = await fetch(`${ASSETS}textures/hi_${n}.avif${VER}`); if (!r.ok) throw new Error(n + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: up ? 'flipY' : 'from-image' }); };
   async function sharpenView() {                                                      // hills and trees at 4K, for looking out of the window
     if (sharpView || !storm.have.day || disposed) return; sharpView = true;
     try { const [b, n] = await Promise.all([get('day_back', true), get('day_near', true)]); if (disposed) return; const T4 = im => { const t = new T.CanvasTexture(im); t.flipY = false; t.premultiplyAlpha = false; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => im.close(), 0); }; return t; }, tb = T4(b), tn = T4(n); storm.setPictures('day', [tb, null, tn]); renderer.initTexture(tb); await new Promise(requestAnimationFrame); renderer.initTexture(tn); invalidate(); } catch (e) { console.warn('[desk] view at 4K:', e.message); }
@@ -315,10 +318,10 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     try {
       for (const [n, old] of jobs) {
         if (!old) continue; const im = await get(n); if (disposed) { im.close(); return; }
-        const t = new T.CanvasTexture(im); t.flipY = false; t.colorSpace = old.colorSpace; t.wrapS = old.wrapS; t.wrapT = old.wrapT; t.channel = old.channel; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => im.close(), 0); };
-        await new Promise(requestAnimationFrame); renderer.initTexture(t);                     // one upload per frame
+        let t = new T.CanvasTexture(im); t.flipY = false; t.colorSpace = old.colorSpace; t.wrapS = old.wrapS; t.wrapT = old.wrapT; t.channel = old.channel; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => im.close(), 0); };
+        await new Promise(requestAnimationFrame); if (n.startsWith('lm')) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t = iron(t); } else renderer.initTexture(t);                     // one upload per frame
         for (const m of mats) { for (const k of ['map', 'roughnessMap', 'metalnessMap', 'aoMap', 'normalMap']) if (m[k] === old) m[k] = t; const o = m.userData.own; for (const k of ['uLM', 'uLMw', 'uLMd']) if (o[k].value === old) o[k].value = t; }
-        for (const k of ['uLMKw', 'uLMKd']) if (U[k].value === old) U[k].value = t; old.dispose(); invalidate();
+        for (const k of ['uLMKw', 'uLMKd']) if (U[k].value === old) U[k].value = t; old.free ? old.free() : old.dispose(); invalidate();
       }
       sharp = 2; await sharpenView();
     } catch (e) { console.warn('[desk] staying with the light textures:', e.message); }
@@ -355,7 +358,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     tablet?.update(dt); if (rig.update(dt)) need = 2;
     if (card) { const l0 = card.lift, g0 = card.root.userData.glow; if (card.update(dt, rig.cam)) need = 2; if (card.lift !== l0) touchShadows(); else if (Math.abs(card.root.userData.glow - g0) > .001) desk.invalidate(); }
     flow.v = damp(flow.v, flow.goal, 5, dt); if (flow.goal === 0 && flow.v < .012) flow.v = 0; fountain.rate = flow.v;
-    storm.look(views.a, views.b, rig.k); U.uFoc.value = lerp(views.a.foc, views.b.foc, rig.k);
+    storm.look(views.a, views.b, rig.k, rig.cam); U.uFoc.value = lerp(views.a.foc, views.b.foc, rig.k);
     if (!q.lite || frames % 2) storm.update(q.lite ? dt * 2 : dt, flow.v); if (!offscreen) fountain.simulate(dt);
     const L = U.uLed.value; glow.water?.color.setRGB(L.x * 5 + .02, L.y * 5 + .02, L.z * 5 + .02);
     scene.updateMatrixWorld(); renderer.info.reset(); crt.compose(); light.renderShadows(scene, movable, statics0); desk.update(nodes);

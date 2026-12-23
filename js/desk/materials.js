@@ -70,7 +70,7 @@ export function litMaterial(kind, src, light, { lm, lmW, lmD, lmScale, dayScale 
         vec3 alb = material.diffuseContribution, dif, spc = reflectedLight.indirectSpecular;
         float visL, occ;
         #ifdef BAKED
-          vec3 L = texture2D(uLM, vLM).rgb; L *= L * uLMS; vec3 Ld = texture2D(uLMd, vLM).rgb; Ld *= Ld * uLMdS; L.g *= mix(1., uEnamel, smoothstep(.35, .9, L.g)); float wl = texture2D(uLMw, vLM).r; wl *= wl;
+          vec3 L = texture2D(uLM, vLM).rgb; L = lmDec(L) * uLMS; vec3 Ld = texture2D(uLMd, vLM).rgb; Ld = lmDec(Ld) * uLMdS; L.g *= mix(1., uEnamel, smoothstep(.35, .9, L.g)); float wl = texture2D(uLMw, vLM).r; wl = lmDec(wl);
           float ao = 1.; vec3 glow = vec3(0.);
           #ifdef K_DESK
             vec2 dq = (vW.xz - uDeskRect.xy) / uDeskRect.zw; vec4 db = texture2D(uDeskBuf, dq); float top = step(.748, vW.y);

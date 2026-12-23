@@ -1,15 +1,16 @@
 /* ============================================================
    Lighting: nothing shines from behind the camera. The room is lit by the window, the lamp, the screen and the LED strips.
    Light maps: a colour map of the window light and what the room hands back (full strength = a rainy day; dimmed and tinted blue it is the night),
-   and one with independent layers (sqrt encoded): R how open a spot is, G desk lamp, B monitor glow; plus a grey map for lightning.
+   and one with independent layers (logarithmic, see lightmaps.js): R how open a spot is, G desk lamp, B monitor glow; plus a grey map for lightning.
    Static meshes read them; movable meshes are lit analytically with the same units, so nothing is ever lit twice.
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
 import { LIGHT } from './config.js';
+import { LM_DECODE } from './lightmaps.js';
 
 const FAR = new T.Color(50, 50, 50);      // cleared depth: farther than anything on the desk
 const v3 = a => new T.Vector3(...a);
-export const OUT = { x: -.12, y: -.24, w: 1.02, h: .68 }, DAY = { x: -.66, y: -.36, w: 1.32, h: .82, max: 1.6 };      // directions covered by the night and the day picture: tangents, must match scripts/outside.py and outside_day.py
+export const OUT = { x: -1.25, y: -.24, w: 2.40, h: .68 }, DAY = { x: -1.20, y: -.36, w: 2.40, h: .82, max: 1.6 };      // the night and the day picture are wrapped around the eye: x azimuth in radians, y height over distance. Must match scripts/outside.py and outside_day.py
 
 export function createLighting(renderer, man, q, room) {
   const lamp = man.lights.LGT_Lamp;
@@ -119,9 +120,10 @@ vec3 windowMirror(vec3 wp, vec3 v, vec3 n, float rough){
   float t0 = max(max(a.x - k.x, a.y - k.y), max(a.z - k.z, 0.)), t1 = min(min(a.x + k.x, a.y + k.y), a.z + k.z);
   return outside(r.xy / -r.z, clamp(log2(1. + rough * rough * 900.), .5, 8.), 0.) * uMir * m.x * m.y * (1. - smoothstep(-sp * .5, sp + .02, t1 - t0));
 }
+${LM_DECODE}
 /* window light on things that move: how much arrives, and what stands in its way, comes from the light map of the table right below them */
 vec3 winE(vec3 wp, vec3 n){
   vec2 u = vec2(.004 + (wp.x + 1.35) / 2.7 * .992, .004 + clamp((.433 - wp.z) / .852, 0., 1.) * .5476); u.y = 1. - u.y; float l = textureLod(uLMKw, u, 1.5).r; vec3 d = textureLod(uLMKd, u, 2.).rgb, w = normalize(vec3(clamp(wp.x, .1, 1.5) * .5 + .40, 1.50, -.78) - wp);
-  return uWin * l * l * max(dot(n, WINL) * .85 + .15, 0.) / .53 + uAmb * d * d * uLMKdS * min(max(dot(n, w) * .82 + .18, 0.) / (w.y * .82 + .18), 1.5);
+  return uWin * lmDec(l) * max(dot(n, WINL) * .85 + .15, 0.) / .53 + uAmb * lmDec(d) * uLMKdS * min(max(dot(n, w) * .82 + .18, 0.) / (w.y * .82 + .18), 1.5);
 }
 `;

@@ -2,6 +2,7 @@
    The Artist's Desk — every tunable in one place
    ============================================================ */
 export const ASSETS = new URL('../../assets/workstation/', import.meta.url).href;
+export const VER = new URL(import.meta.url).search;                                 // ?v=.. from the import map in index.html, passed on to models and textures
 
 // Projects on the monitor. `img` picks the frame that reads best on a small CRT; ids come from js/data.js.
 export const FEATURED = [
@@ -18,9 +19,9 @@ export const FEATURED = [
 export const LOOK = { exposure: 1.32, contrast: 1.16, saturation: 1.12, vignette: .20, grain: .018, bloom: .26, bloomThreshold: 1.0 };
 
 export const LIGHT = {
-  // amb: the light of the window, 1 = as baked (rainy day). lamp: how much of the lamp the eye still sees; mirror: how bright the window is in glossy things; out: brightness of the picture outside (day only); glint: sparkle of the drops
+  // amb: the light of the window, 1 = as baked (rainy day). lamp: how much of the lamp the eye still sees; mirror: how bright the window is in glossy things; out: brightness of the picture outside; glint: sparkle of the drops
   day: { amb: [1.45, 1.46, 1.50], lamp: .55, mirror: 3.8, out: 2.3, glint: .62 },
-  night: { amb: [.175, .225, .325], lamp: 1, mirror: 1, glint: 1.55 },
+  night: { amb: [.92, 1.12, 1.50], lamp: 1.45, mirror: 1.5, out: 1.4, glint: 1.35 },
   lamp: [1.0, .56, .265], lampIntensity: .285, lampSpread: .4,          // fitted to the Cycles bake
   enamel: 2.7, bulb: [16, 8.6, 3.4],
   glow: [6.2, 2.45, .62], icon: [2.6, 2.05, 1.45], led: [6.5, 3.1, 1.05], ledOff: [.115, .085, .060], labelOff: [.33, .27, .21],
@@ -39,12 +40,12 @@ export const OUTSIDE = { start: 'day', fadeMs: 2200 };
 
 // The wet window. flash* scale the lightning, cityLight is what the window adds to it all the time.
 // rain: drops per second on the whole pane at a normal wind; runFrom: radius (m) a drop starts running at; shed: radius lost per metre; dry, fogBack, beadsBack: seconds
-// views: see storm.look. rect: x, y, w, h of the view directions (tangents) seen through the pane; night, day: zoom, shift x, shift y of the picture; wet: metres of pane; dir: directions of lightning; foc: blur of the view (0 = sharp)
+// views: see storm.look. rect: x, y, w, h of the view directions (tangents) seen through the pane; grows by itself when the camera sees more; night, day: zoom, shift x, shift y of the picture; wet: metres of pane; dir: directions of lightning; foc: blur of the view (0 = sharp)
 export const STORM = { rain: 250, runFrom: .0025, shed: .0030, dry: .95, firstStrike: 5.5, every: [9, 18], sheet: [3, 7], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [0, 0, 0], fogBack: 16, beadsBack: 7,
   views: {
     desktop: { rect: [-.17, -.22, .68, .44], night: [1.5, -.181, .038], day: [1.6, 0, .10], wet: [.10, .98], dir: [.24, .35, -.04, .15], foc: 1.15 },
     phone: { rect: [-.16, -.16, .56, .42], night: [1.5, .035, -.045], day: [1.6, -.06, .06], wet: [-.12, .62], dir: [-.02, .20], foc: 1.15 },
-    close: { rect: [-.46, -.32, 1.12, .74], night: [1.5, -.181, .038], day: [1.6, 0, .10], wet: [.10, .98], dir: [-.04, .15], foc: 1.15 },                 // in the background of the other close-ups
+    close: { rect: [-.46, -.32, 1.12, .74], night: [1.2, -.100, .038], day: [1.3, .03, .08], wet: [.10, .98], dir: [-.04, .15], foc: 1.15 },                 // in the background of the other close-ups
     window: { rect: [-.48, -.37, 1.13, .76], night: [1, .30, .09], day: [1, 0, .04], wet: [-.16, .92], dir: [-.26, .28], foc: -.5 },
     windowPhone: { rect: [-.34, -.58, .68, 1.16], night: [.66, .20, .10], day: [.70, -.02, .05], wet: [-.16, .54], dir: [-.16, .18], foc: -.5 },
   } };
