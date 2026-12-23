@@ -37,10 +37,8 @@
   "Card_Pivot",
   "Contact_Card",
   "Card_Dial",
-  "Card_Button",
   "Card_Switch",
   "Card_Capsule",
-  "Card_Edge",
   "Card_Go",
   "Tablet_Root",
   "Tablet_Screen",
@@ -72,9 +70,27 @@
  ],
  "interactions": [
   {
-   "node": "Card_Button",
-   "interaction_id": "card_button",
-   "interaction_type": "card_button",
+   "node": "Card_CapsuleBack",
+   "interaction_id": "card_capsule_back",
+   "interaction_type": "card_capsule",
+   "clickable": true
+  },
+  {
+   "node": "Card_Disc",
+   "interaction_id": "card_disc",
+   "interaction_type": "card_dial",
+   "clickable": true
+  },
+  {
+   "node": "Card_Go",
+   "interaction_id": "card_go",
+   "interaction_type": "contact_open",
+   "clickable": true
+  },
+  {
+   "node": "Card_Roller",
+   "interaction_id": "card_roller",
+   "interaction_type": "card_roller",
    "clickable": true
   },
   {
@@ -90,8 +106,8 @@
    "clickable": true
   },
   {
-   "node": "Card_Go",
-   "interaction_id": "card_go",
+   "node": "Card_GoFront",
+   "interaction_id": "card_go_front",
    "interaction_type": "contact_open",
    "clickable": true
   },
@@ -1120,126 +1136,138 @@
     "MAT_Static"
    ]
   },
-  "Card_Button": {
-   "parent": "Card_Pivot",
+  "Card_CapsuleBack": {
+   "parent": "Card_Back",
+   "translation": [
+    -0.0252,
+    0,
+    0.02
+   ],
+   "triangles": 658,
+   "materials": [
+    "MAT_Card"
+   ]
+  },
+  "Card_Disc": {
+   "parent": "Card_Back",
    "translation": [
     0.031,
-    0.0017,
-    0.013
+    0,
+    0.012
    ],
-   "triangles": 360,
+   "triangles": 1366,
    "materials": [
-    "MAT_Steel"
+    "MAT_Card"
+   ]
+  },
+  "Card_Go": {
+   "parent": "Card_Back",
+   "translation": [
+    0.0052,
+    0,
+    0.02
+   ],
+   "triangles": 394,
+   "materials": [
+    "MAT_Card"
+   ]
+  },
+  "Card_RimsBack": {
+   "parent": "Card_Back",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "triangles": 2040,
+   "materials": [
+    "MAT_Card"
+   ]
+  },
+  "Card_Roller": {
+   "parent": "Card_Back",
+   "translation": [
+    0.0305,
+    0.0001,
+    -0.018
+   ],
+   "triangles": 2684,
+   "materials": [
+    "MAT_Card"
+   ]
+  },
+  "Card_Back": {
+   "parent": "Card_Pivot",
+   "translation": [
+    0,
+    -0.0028,
+    0
+   ],
+   "rotation_xyzw": [
+    -1,
+    0,
+    0,
+    0.0
    ]
   },
   "Card_Capsule": {
    "parent": "Card_Pivot",
    "translation": [
-    -0.0245,
-    0.0023,
-    0.0185
+    -0.0252,
+    0.0028,
+    0.02
    ],
-   "triangles": 42,
+   "triangles": 658,
    "materials": [
-    "MAT_Capsule"
-   ]
-  },
-  "Card_CapsuleRim": {
-   "parent": "Card_Pivot",
-   "translation": [
-    -0.0245,
-    0.0017,
-    0.0185
-   ],
-   "triangles": 288,
-   "materials": [
-    "MAT_Brass"
+    "MAT_Card"
    ]
   },
   "Card_Dial": {
    "parent": "Card_Pivot",
    "translation": [
     0.031,
-    0.0017,
-    0.013
+    0.0028,
+    0.0123
    ],
-   "triangles": 1724,
+   "triangles": 2446,
    "materials": [
-    "MAT_Brass",
-    "MAT_Ink"
+    "MAT_Card"
    ]
   },
-  "Card_DialRim": {
+  "Card_GoFront": {
    "parent": "Card_Pivot",
    "translation": [
-    0.031,
-    0.0017,
-    0.013
+    0.0052,
+    0.0028,
+    0.02
    ],
-   "triangles": 384,
+   "triangles": 394,
    "materials": [
-    "MAT_Graphite"
+    "MAT_Card"
    ]
   },
-  "Card_Edge": {
+  "Card_Rims": {
    "parent": "Card_Pivot",
    "translation": [
     0,
-    0,
+    0.0028,
     0
    ],
-   "triangles": 80,
+   "triangles": 2040,
    "materials": [
-    "MAT_Glow"
-   ]
-  },
-  "Card_Go_Label": {
-   "parent": "Card_Go",
-   "translation": [
-    0,
-    0,
-    0
-   ],
-   "triangles": 557,
-   "materials": [
-    "MAT_Ink2"
-   ]
-  },
-  "Card_Go": {
-   "parent": "Card_Pivot",
-   "translation": [
-    0.0205,
-    -0.0017,
-    -0.0195
-   ],
-   "triangles": 250,
-   "materials": [
-    "MAT_Brass"
+    "MAT_Card"
    ]
   },
   "Card_Switch": {
    "parent": "Card_Pivot",
    "translation": [
-    0.0267,
-    0.0017,
-    -0.0165
+    0.0261,
+    0.0028,
+    -0.0182
    ],
-   "triangles": 286,
+   "triangles": 394,
    "materials": [
-    "MAT_Ink",
-    "MAT_Steel"
-   ]
-  },
-  "Card_SwitchRim": {
-   "parent": "Card_Pivot",
-   "translation": [
-    0.031,
-    0.0017,
-    -0.0165
-   ],
-   "triangles": 322,
-   "materials": [
-    "MAT_Graphite"
+    "MAT_Card"
    ]
   },
   "Contact_Card": {
@@ -1249,9 +1277,8 @@
     0,
     0
    ],
-   "triangles": 316,
+   "triangles": 4716,
    "materials": [
-    "MAT_Brass",
     "MAT_Card"
    ]
   },
@@ -1259,7 +1286,7 @@
    "parent": "Contact_Root",
    "translation": [
     0,
-    0.0017,
+    0.0028,
     0
    ]
   },

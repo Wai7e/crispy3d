@@ -57,7 +57,7 @@ export const FOUNTAIN = {
 };
 
 export const CARD = {
-  hues: 6.28, spin: .0085, friction: 1.9, spring: 26, name: 'Boris K', role: 'Senior 3D Artist', mail: 'wvreprod@gmail.com', telegram: '@tentenii', channel: 't.me/crispy3xd',
+  pose: [-.36, -.17, .045], spin: .0085, friction: 1.9, spring: 26, name: 'Boris K', role: 'Senior 3D Artist', mail: 'wvreprod@gmail.com', telegram: '@tentenii', channel: 't.me/crispy3xd',
 };
 
 export const TABLET = {
@@ -83,5 +83,5 @@ export const HINTS = {
   lamp_toggle: 'Toggle light', lamp_dimmer: 'Dim the lamp', fountain_focus: 'Play with the water', window_focus: 'Look out of the window', window_storm: 'Call the lightning', window_knock: 'Knock on the glass', demo_rotate: 'Turn it around',
   material_render: 'Render', material_clay: 'Clay', material_wireframe: 'Wireframe', tablet_focus: 'Sketch something', tablet_draw: 'Sketch something', card_focus: 'Take the card', draggable: 'Move it',
   tablet_brush: 'Brush', tablet_eraser: 'Eraser', tablet_color: 'Next colour', tablet_undo: 'Undo', tablet_clear: 'Clear', tablet_send: 'Show it on the monitor', tablet_save: 'Save as PNG', tablet_size: 'Turn for brush size',
-  card_dial: 'Turn me', card_button: 'Press me', card_switch: 'Edge light', card_capsule: 'Shake it', contact_open: 'Start a project',
+  card_dial: 'Turn it, press it', card_roller: 'Roll it', card_switch: 'Light', card_capsule: 'Shake it', contact_open: 'Start a project',
 };

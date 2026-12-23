@@ -4,7 +4,7 @@ import { DRAG } from './config.js';
 import { clamp, damp } from './state.js';
 
 // x, z, radius of the circles that cover a prop, and how tall it is
-const SHAPES = { Prop_Mug: [[0, 0, .052]], Prop_Notebook: [[0, -.062, .088], [0, .062, .088]], Contact_Root: [[-.028, 0, .036], [0, 0, .0305], [.028, 0, .036]] }, TALL = { Prop_Mug: .12, Prop_Notebook: .036, Contact_Root: .008 };
+const SHAPES = { Prop_Mug: [[0, 0, .052]], Prop_Notebook: [[0, -.062, .088], [0, .062, .088]], Contact_Root: [[-.028, 0, .036], [0, 0, .0305], [.028, 0, .036]] }, TALL = { Prop_Mug: .12, Prop_Notebook: .036, Contact_Root: .011 };
 
 export function createPhysics(nodes, colliders) {
   const all = Object.entries(colliders).filter(([n]) => n !== 'Collider_Desk').map(([name, c]) => {

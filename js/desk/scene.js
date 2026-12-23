@@ -58,12 +58,12 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   const basic = c => new T.MeshBasicMaterial({ color: new T.Color(...c), toneMapped: false, side: T.DoubleSide });
   const movableRoots = Object.keys(TILES).concat('Prop_Pencil');
   for (const n of movableRoots) nodes[n]?.traverse(o => o.isMesh && movable.add(o));
-  const S = man.lightmaps.scales, shiny = new Set(), detail = q.grain ? createDetail(renderer).texture : null;
+  const S = man.lightmaps.scales, detail = q.grain ? createDetail(renderer).texture : null;
   // what each thing is made of: [slope, tile, roughness, tone] of its grain, see detail.js
   const G = { plastic: [.115, .046, .16, .07], paint: [.075, .030, .12, .05], blasted: [.070, .019, .10, .04], cloth: [.150, .034, .10, .16], stone: [.110, .038, .16, .06] };
   const STUFF = { CRT_Body: { grain: G.plastic }, CRT_PowerButton: { grain: G.paint }, Books_Stack: { grain: G.cloth, bump: .0005 }, Stone_Plinth: { grain: G.stone, bump: .0011 }, Fountain_Bowl: { grain: G.stone, bump: .0011 }, Window_Frame: { grain: G.paint }, Lamp_Arm: { grain: G.blasted }, Lamp_Shade: { grain: G.blasted, enamel: LIGHT.enamel }, Lamp_Switch: { grain: G.blasted }, Fountain_Nozzle: {}, Dial_Knob: { dial: true }, Demo_Mesh: {}, Prop_Notebook_Body: { grain: G.cloth }, Panel_Prev: { grain: G.paint }, Panel_Open: { grain: G.paint }, Panel_Next: { grain: G.paint } };
 
-  const tablet = createTablet(nodes, tw, sound, sketch, { scale: q.mobileAssets ? .73 : 1, onChange: v => { crt.refresh(); if (v) on.changed(true); } }), card = createCard(renderer, light, nodes, tw, sound, { reduced, touch });
+  const tablet = createTablet(nodes, tw, sound, sketch, { scale: q.mobileAssets ? .73 : 1, onChange: v => { crt.refresh(); if (v) on.changed(true); } }), card = createCard(renderer, light, nodes, tw, sound, { reduced, touch, lite: q.lite });
 
   gltf.scene.traverse(o => {
     if (!o.isMesh && !o.isLineSegments && !o.isLine) return;
@@ -76,9 +76,8 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     else if (n === 'MAT_Wall') o.material = own('W', 'wall', src, { lm: lmK, lmW: lmKw, lmD: lmKd, lmScale: S.lmK, dayScale: S.day.lmK });
     else if (n === 'MAT_Window') o.material = storm.material;
     else if (n === 'MAT_Fountain_LED') { o.material = basic([1, 1, 1]); glow.water = o.material; }
-    else if (n === 'MAT_Card') { o.material = card.material; dynamic.add(o); }
-    else if (n === 'MAT_Capsule') o.material = card.capsule;
-    else if (/^MAT_(Brass|Steel|Graphite|Ink2?|Tablet_Glass)$/.test(n)) { o.material = own(n, 'dynamic', src); if (n === 'MAT_Tablet_Glass') o.material.envMapIntensity = .55; else shiny.add(o.material); dynamic.add(o); }
+    else if (n === 'MAT_Card') { o.material = card.material(o); dynamic.add(o); }
+    else if (/^MAT_(Brass|Steel|Graphite|Ink2?|Tablet_Glass)$/.test(n)) { o.material = own(n, 'dynamic', src); if (n === 'MAT_Tablet_Glass') o.material.envMapIntensity = .55; dynamic.add(o); }
     else if (n === 'MAT_Screen') o.material = crt.material;
     else if (n === 'MAT_Mask') o.material = basic([.0035, .0035, .0038]);
     else if (n === 'MAT_CRT_Glass') { o.material = crtGlass(light); o.renderOrder = 5; }
@@ -89,7 +88,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     else if (n === 'MAT_Bulb') { o.material = basic(LIGHT.bulb); glow.bulb = o.material; }
     else if (n === 'MAT_Wire') { o.material = wireMaterial(light); o.visible = false; }
   });
-  tablet?.init(); if (card) card.shiny = shiny;
+  tablet?.init();
   statics.forEach(o => { if (/^Lamp_(Shade|Switch|Emitter)/.test(o.name)) statics.delete(o); });
   const statics0 = new Set([...statics, ...dynamic]), wire = nodes.Demo_Wire, demo = nodes.Demo_Root, waveO = (demo || gltf.scene).getWorldPosition(new T.Vector3());
   U.uWave.value.set(waveO.x, waveO.y, waveO.z, 0);
@@ -163,7 +162,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     tablet_focus() { on.focus('tablet'); }, tablet_draw() { on.focus('tablet'); }, tablet_brush() { tablet.brush(); }, tablet_eraser() { tablet.eraser(); }, tablet_color(i) { tablet.color(typeof i === 'number' ? i : undefined); }, tablet_undo() { tablet.undo(); }, tablet_clear() { tablet.clear(); }, tablet_save() { tablet.save(); }, tablet_size() {},
     tablet_send() { tablet.press('send'); wake(); on.browse(); crt.showGuest(tablet.art, 'Drawn on this desk', ['Pen display', 'just now'], tw); on.focus('monitor'); on.changed(true); },
     /* card */
-    card_focus() { on.focus('card'); }, card_flip() { card.flip(); invalidate(); }, card_dial() { card.nudge(); }, card_button() { card.press(); }, card_switch() { card.toggle(); }, card_capsule() { card.shake(); }, contact_open() { card.pressGo(on.contact); },
+    card_focus() { on.focus('card'); }, card_flip() { card.flip(); invalidate(); }, card_dial(_, n) { card.press(n); }, card_roller() { card.nudgeRoller(); }, card_switch() { card.toggle(); }, card_capsule() { card.shake(); }, contact_open(_, n) { card.pressGo(on.contact, n); },
     /* everything loose hops when poked */
     draggable(src, node) { const o = node; if (!o || o.userData.hop) return; o.userData.hop = true; const y = o.position.y, a = o.rotation.y; sound.click(); tw.run(460, (e, k) => { o.position.y = y + Math.sin(Math.PI * k) * .034; o.rotation.y = a + Math.sin(Math.PI * 2 * k) * .10; touchShadows(); }, { easing: t => t, done: () => { o.position.y = y; o.rotation.y = a; o.userData.hop = false; sound.thud(); } }); },
   };
@@ -212,7 +211,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   }
 
   /* ---------- hover ---------- */
-  let hot = null; const swapped = new Map(), hv = { a: 0 };
+  let hot = null, far = false; const swapped = new Map(), hv = { a: 0 };
   function setHot(node, scope) {
     if (hot === node) return; swapped.forEach((m, o) => { o.material = m; }); swapped.clear(); hot = node; hv.a = 0;
     if (!node) return; const list = scope || node; list.traverse(o => { if (o.isMesh && hoverOf.has(o.material)) { swapped.set(o, o.material); o.material = hoverOf.get(o.material); } });
@@ -227,8 +226,8 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     crt.setHover(zone);
     fountain.touch(h && h.water ? h.water : null, false); storm.wipeAt(h && GLASS.test(h.type || '') ? h.point : null); if (h && (h.water || GLASS.test(h.type || ''))) invalidate();
     if (m === 'tablet') { const q_ = penAt(x, y, false); if (q_ && tablet.swatch(q_) >= 0) t = 'tablet_color'; }
-    if (m === 'card') card.cursor(h ? h.point : ray.ray.at(.2, hitP)); else card?.cursor(null);
-    setHot(t && !zone && !['project_browse', 'window_focus', 'window_storm', 'window_knock', 'fountain_focus', 'tablet_draw'].includes(t) && !(m === 'card' && t === 'card_focus') ? h.node : null, t === 'lamp_toggle' ? nodes.Lamp_Shade_Pivot : null);
+    if (m === 'card') card.cursor(h ? h.point : ray.ray.at(.2, hitP)); else card?.cursor(null); card?.point(m === 'card' && h ? h.node : null); const mine = h && card && inTree(h.node, card.root); far = !!mine;      // the card answers with its own light
+    setHot(t && !mine && !zone && !['project_browse', 'window_focus', 'window_storm', 'window_knock', 'fountain_focus', 'tablet_draw'].includes(t) ? h.node : null, t === 'lamp_toggle' ? nodes.Lamp_Shade_Pivot : null);
     if (t === 'material_wireframe') loadWires();
     if ((m === 'monitor' && t === 'project_browse') || (m === 'tablet' && /_(draw|focus)$/.test(t || '')) || (m === 'card' && t === 'card_focus') || (m === 'fountain') || (/^window_(storm|knock)$/.test(t || '') && struck)) { on.hint(null, x, y, t, m === 'tablet' && t === 'tablet_draw'); return h; }
     on.hint(t ? HINTS[t] : null, x, y, t);
@@ -239,7 +238,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
       if (e.button) return; live(); const m = mode(), h = pick(e.clientX, e.clientY, e.pointerType !== 'mouse'); moved = 0; const t = h && h.type;
       if (m !== 'card' && m !== 'fountain' && !t) { down = { miss: true, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY }; return; }
       down = { h, t, x: e.clientX, y: e.clientY, id: e.pointerId, kind: 'click', px: e.clientX, py: e.clientY, mouse: e.pointerType === 'mouse' }; const u = h?.node?.userData || {};
-      if (m === 'card') { down.kind = t === 'card_dial' ? 'carddial' : 'cardspin'; if (down.kind === 'cardspin') card.grab(true); }
+      if (m === 'card') { down.kind = t === 'card_dial' ? 'carddial' : t === 'card_roller' ? 'cardroll' : 'cardspin'; if (down.kind === 'cardspin') card.grab(true); }
       else if (m === 'fountain') { if (h?.water) { down.kind = 'water'; fountain.touch(h.water, true); sound.drop(); } else down.kind = 'orbit'; }
       else if (m === 'tablet') { if (t === 'tablet_draw' || h.node === pen) { const p = penAt(e.clientX, e.clientY, false), i = p ? tablet.swatch(p) : -1; if (i >= 0) { tablet.color(i); down.kind = 'none'; } else { down.kind = 'draw'; penAt(e.clientX, e.clientY, true); } } else if (t === 'tablet_size') { down.kind = 'ring'; down.c = toScreen(nodes.Tablet_Ring); down.a = Math.atan2(e.clientY - down.c[1], e.clientX - down.c[0]); } }
       else if (t === 'lamp_dimmer') { down.kind = 'dial'; down.v = state.get('lampPower') ? state.get('lampLevel') : 0; }
@@ -265,6 +264,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
       else if (k === 'orbit') rig.turn(dx * .22, dy * .16);
       else if (k === 'cardspin') card.drag(dx, dy);
       else if (k === 'carddial') card.turnDial((Math.abs(dx) > Math.abs(dy) ? dx : -dy) * .022);
+      else if (k === 'cardroll') card.turnRoller((Math.abs(dy) > Math.abs(dx) ? dy : dx) * .020);
       else if (k === 'drag' && down.p) { if (!down.p.held) phys.grab(down.p); const p = onPlane(e.clientX, e.clientY, down.plane); if (p) down.p.target.set(p.x + down.off.x, 0, p.z + down.off.z); on.dragging(true); }
       invalidate();
     },
@@ -276,14 +276,14 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
       if (d.kind === 'none' || d.kind === 'ring') return;
       if (d.kind === 'drag' && d.p && d.p.held) { phys.release(d.p); sound.thud(); on.dragging(false); on.changed(true); return; }
       if (moved >= 6 || cancel) return;
-      let t = d.t; if (m === 'card' && !t) { on.miss(); return; } if (m === 'card' && t === 'card_focus') return; if (m === 'fountain' && !/^window_(storm|knock)$/.test(t || '')) return;
+      let t = d.t; if (m === 'card' && !t) { on.miss(); return; } if (m === 'card' && t === 'card_focus') { card.tap(d.h.point); invalidate(); return; } if (m === 'fountain' && !/^window_(storm|knock)$/.test(t || '')) return;
       if (t === 'project_browse' && state.get('monitorPower')) { const z = crt.zone(d.h.uv); if (z) return actions[z]('screen'); }
       if (t === 'monitor_focus' && m === 'monitor') return; if (/^window_(storm|knock)$/.test(t || '')) actions.window_storm(d.h.point); else actions[t]?.(undefined, d.h.node);
       invalidate();
     },
-    leave() { ptr.inside = false; rig.point(0, 0); crt.setHover(null); setHot(null); on.hint(null); fountain.touch(null); storm.wipeAt(null); tablet?.hover(null); card?.cursor(null); if (penGoal.active && !down) penGoal.back = performance.now() + 500; },
+    leave() { ptr.inside = false; rig.point(0, 0); crt.setHover(null); setHot(null); on.hint(null); fountain.touch(null); storm.wipeAt(null); tablet?.hover(null); card?.cursor(null); card?.point(null); far = false; if (penGoal.active && !down) penGoal.back = performance.now() + 500; },
     /** the wheel belongs to the page, except right on the ring of the tablet and the dial of the card */
-    wheel(e) { const m = mode(); if (m !== 'tablet' && m !== 'card') return; const h = cast(e.clientX, e.clientY), t = h && h.type; if (t !== 'tablet_size' && t !== 'card_dial') return; e.preventDefault(); e.stopPropagation(); const d = clamp(-e.deltaY, -120, 120) * .0022; if (t === 'tablet_size') { tablet.turn(d); on.size?.(); } else card.turnDial(d); live(); invalidate(); },
+    wheel(e) { const m = mode(); if (m !== 'tablet' && m !== 'card') return; const h = cast(e.clientX, e.clientY), t = h && h.type; if (t !== 'tablet_size' && t !== 'card_dial' && t !== 'card_roller') return; e.preventDefault(); e.stopPropagation(); const d = clamp(-e.deltaY, -120, 120) * .0022; if (t === 'tablet_size') { tablet.turn(d); on.size?.(); } else if (t === 'card_roller') card.turnRoller(d * 2); else card.turnDial(d); live(); invalidate(); },
   };
   canvas.addEventListener('pointerdown', H.down); addEventListener('pointermove', H.move, { passive: true }); addEventListener('pointerup', H.up); addEventListener('pointercancel', H.up); host.addEventListener('pointerleave', H.leave); canvas.addEventListener('wheel', H.wheel, { passive: false });
 
@@ -344,7 +344,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   function step(dt) {
     time += dt; U.uTime.value = reduced ? 0 : time; tw.step(dt); const m = mode();
     if (ptr.inside && !down && !touch && (ptr.fresh || frames % 8 === 0)) { ptr.fresh = false; hover(ptr.x, ptr.y); }
-    hv.a = damp(hv.a, hot ? .5 : 0, 12, dt); hoverOf.forEach(o => { o.userData.own.uHover.value = hv.a; }); if (card) card.uniforms.uHover.value = hot === card.root && m === 'desk' ? hv.a : 0;
+    hv.a = damp(hv.a, hot ? .5 : 0, 12, dt); hoverOf.forEach(o => { o.userData.own.uHover.value = hv.a; }); if (card) card.uniforms.uHover.value = damp(card.uniforms.uHover.value, far && m === 'desk' ? .5 : 0, 9, dt);
     // filament: warms up slower than it cools down
     const goal = aim() * lampK; lamp.v = damp(lamp.v, goal, first || reduced ? 60 : goal > lamp.v ? 6.5 : 10, dt); if (Math.abs(lamp.v - goal) > .003) need = 2; U.uLamp.value = lamp.v * lamp.v * .35 + lamp.v * .65;
     const f = clamp(U.uLamp.value, 0, 1.4), warm = clamp(lamp.v * 1.4, 0, 1); glow.bulb?.color.setRGB(LIGHT.bulb[0] * f + .02, LIGHT.bulb[1] * f * (.55 + .45 * warm) + .018, LIGHT.bulb[2] * f * (.3 + .7 * warm) + .016);
