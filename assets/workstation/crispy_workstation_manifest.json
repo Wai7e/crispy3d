@@ -327,6 +327,19 @@
     1.0115,
     0.02498
    ]
+  },
+  "window_focus": {
+   "position": [
+    0.165,
+    1.405,
+    0.03
+   ],
+   "target": [
+    0.165,
+    1.392,
+    -0.76
+   ],
+   "vfov_deg": 36
   }
  },
  "screen": {
@@ -346,23 +359,34 @@
  "lightmaps": {
   "encoding": "value = (texel/255)^2 * scale[channel]; value is outgoing radiance divided by albedo (irradiance / pi)",
   "channels": {
-   "R": "ambient soft boxes, lamp and screen excluded",
-   "G": "desk lamp incl. warm bounce, luminance, tint with lamp colour",
+   "R": "how open a spot is (ambient occlusion in white light), not a light of its own",
+   "G": "desk lamp incl. what the closed room hands back, luminance, tint with lamp colour",
    "B": "monitor glow for a uniform screen of radiance 1, tint with the average screen colour"
   },
   "scales": {
-   "win": 0.5855899453163147,
+   "day": {
+    "lmS": 6.913727760314941,
+    "lmK": 2.7808685302734375
+   },
+   "win": 0.5830647945404053,
    "lmS": [
-    1.6,
+    1.0,
     4.0,
     1.0
    ],
    "lmK": [
-    1.6,
+    1.0,
     4.0,
     0.12
    ],
-   "decal_glow": 0.32279098480939866
+   "decal_glow": 0.32279098480939866,
+   "room": 0.8238124251365662
+  },
+  "day": {
+   "static": "textures/lmS_d.jpg",
+   "desk": "textures/lmK_d.jpg",
+   "encoding": "(texel/255)^2 * scales.day, linear RGB",
+   "note": "rainy sky through the window and its bounce in a closed room; nothing shines from behind the camera. Scaled down and tinted blue it is the night light as well"
   },
   "lightning": {
    "static": "textures/lmS_w.jpg",
@@ -418,11 +442,12 @@
     1.8
    ],
    "y": [
-    0.735,
+    0.806,
     2.1
    ],
    "z": -0.62,
-   "glass_z": -0.67
+   "frame_z": -0.7,
+   "glass_z": -0.76
   },
   "outside": {
    "tan_x": [
@@ -438,6 +463,21 @@
    "fore": "textures/out_fore.webp: street lamp and trees at night, same encoding, straight alpha",
    "flash": "textures/out_flash.jpg: lit by lightning, (texel/255)^2: R far bank, G lamp and trees, B 1 where the wind moves things",
    "sky": "textures/out_sky.jpg: R clouds, G land"
+  },
+  "day": {
+   "tan_x": [
+    -0.66,
+    0.66
+   ],
+   "tan_y": [
+    -0.36,
+    0.46
+   ],
+   "encoding": "(texel/255)^2.2 * 1.6",
+   "back": "textures/day_back.webp: hills, alpha = land",
+   "sky": "textures/day_sky.webp: cloudy sky",
+   "mist": "textures/day_mist.webp: cloud in front of the hills, straight colour and alpha",
+   "near": "textures/day_near.webp: trees in front, straight colour and alpha"
   }
  },
  "fountain": {
@@ -491,41 +531,6 @@
    "cone_deg": 158.0,
    "blend": 0.3499999940395355,
    "radius": 0.026000000536441803
-  },
-  "LGT_Fill": {
-   "type": "area",
-   "position": [
-    -1.35,
-    2.35,
-    1.55
-   ],
-   "direction": [
-    0.5242,
-    -0.58244,
-    -0.62127
-   ],
-   "energy_w": 11.0,
-   "color_linear": [
-    0.97,
-    0.97,
-    1.0
-   ],
-   "size": [
-    1.5,
-    1.5
-   ],
-   "right": [
-    0.76429,
-    -0.0,
-    0.64487
-   ],
-   "up": [
-    0.3756,
-    0.81287,
-    -0.44516
-   ],
-   "spread_deg": 180.0,
-   "radiance": 1.5562
   },
   "LGT_Top": {
    "type": "area",
@@ -632,47 +637,12 @@
    "spread_deg": 180.0,
    "radiance": 3.5368
   },
-  "LGT_WallWash": {
-   "type": "area",
-   "position": [
-    -1.35,
-    2.45,
-    -0.02
-   ],
-   "direction": [
-    0.26726,
-    -0.80178,
-    -0.53452
-   ],
-   "energy_w": 3.200000047683716,
-   "color_linear": [
-    0.9,
-    0.92,
-    1.0
-   ],
-   "size": [
-    0.25,
-    0.25
-   ],
-   "right": [
-    0.89443,
-    -0.0,
-    0.44721
-   ],
-   "up": [
-    0.35857,
-    0.59761,
-    -0.71714
-   ],
-   "spread_deg": 80.0,
-   "radiance": 16.2975
-  },
   "LGT_Window": {
    "type": "area",
    "position": [
     0.815,
-    1.4175,
-    -0.624
+    1.453,
+    -0.748
    ],
    "direction": [
     -0.0,
@@ -687,7 +657,7 @@
    ],
    "size": [
     1.9700000286102295,
-    1.3650000095367432
+    1.2940000295639038
    ],
    "right": [
     -1.0,
@@ -700,7 +670,7 @@
     -0.0
    ],
    "spread_deg": 180.0,
-   "radiance": 0.2841
+   "radiance": 0.2997
   },
   "LGT_Lightning": {
    "type": "area",
@@ -736,41 +706,6 @@
    ],
    "spread_deg": 180.0,
    "radiance": 150.43
-  },
-  "LGT_LampBounce": {
-   "type": "area",
-   "position": [
-    1.25,
-    1.6,
-    1.05
-   ],
-   "direction": [
-    -0.73367,
-    -0.34238,
-    -0.58694
-   ],
-   "energy_w": 9.0,
-   "color_linear": [
-    1.0,
-    0.56,
-    0.27
-   ],
-   "size": [
-    0.550000011920929,
-    0.800000011920929
-   ],
-   "right": [
-    0.6247,
-    0.0,
-    -0.78087
-   ],
-   "up": [
-    -0.26735,
-    0.93956,
-    -0.21388
-   ],
-   "spread_deg": 180.0,
-   "radiance": 6.5109
   }
  },
  "world": {
@@ -1154,6 +1089,22 @@
     0.44322
    ]
   },
+  "Anchor_WindowCenter": {
+   "parent": null,
+   "translation": [
+    0.165,
+    1.392,
+    -0.76
+   ]
+  },
+  "Anchor_WindowFocus": {
+   "parent": null,
+   "translation": [
+    0.165,
+    1.405,
+    0.03
+   ]
+  },
   "Books_Stack": {
    "parent": null,
    "translation": [
@@ -1161,7 +1112,7 @@
     0.75,
     0
    ],
-   "triangles": 770,
+   "triangles": 792,
    "materials": [
     "MAT_Static"
    ]
@@ -1330,7 +1281,7 @@
     0,
     0
    ],
-   "triangles": 8089,
+   "triangles": 8312,
    "materials": [
     "MAT_Static"
    ]
@@ -1480,7 +1431,7 @@
     0,
     0
    ],
-   "triangles": 1574,
+   "triangles": 1636,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1580,7 +1531,7 @@
     -0.75,
     0.262
    ],
-   "triangles": 6127,
+   "triangles": 6504,
    "materials": [
     "MAT_Static"
    ]
@@ -1604,7 +1555,7 @@
     0,
     0
    ],
-   "triangles": 8552,
+   "triangles": 9280,
    "materials": [
     "MAT_Static"
    ]
@@ -1656,7 +1607,7 @@
     0,
     0
    ],
-   "triangles": 1982,
+   "triangles": 2106,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1698,7 +1649,7 @@
     0,
     0.96992
    ],
-   "triangles": 250,
+   "triangles": 262,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1728,7 +1679,7 @@
     0,
     0.96992
    ],
-   "triangles": 250,
+   "triangles": 262,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1758,7 +1709,7 @@
     0,
     0.96992
    ],
-   "triangles": 250,
+   "triangles": 262,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1910,7 +1861,7 @@
     0,
     0
    ],
-   "triangles": 1814,
+   "triangles": 1848,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1936,7 +1887,7 @@
     0,
     0
    ],
-   "triangles": 1849,
+   "triangles": 1907,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -1962,7 +1913,7 @@
     0,
     0
    ],
-   "triangles": 310,
+   "triangles": 324,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2012,7 +1963,7 @@
     0,
     0.99692
    ],
-   "triangles": 146,
+   "triangles": 155,
    "materials": [
     "MAT_Static"
    ]
@@ -2024,7 +1975,7 @@
     0,
     0
    ],
-   "triangles": 1716,
+   "triangles": 1808,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2060,7 +2011,7 @@
     0.0125,
     -0.0905
    ],
-   "triangles": 204,
+   "triangles": 210,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2084,7 +2035,7 @@
     0.0125,
     0.0655
    ],
-   "triangles": 206,
+   "triangles": 212,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2108,7 +2059,7 @@
     0.0125,
     -0.0405
    ],
-   "triangles": 204,
+   "triangles": 210,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2132,7 +2083,7 @@
     0.0125,
     -0.0655
    ],
-   "triangles": 204,
+   "triangles": 210,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2156,7 +2107,7 @@
     0.0125,
     0
    ],
-   "triangles": 414,
+   "triangles": 428,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2180,7 +2131,7 @@
     0.0125,
     0.0905
    ],
-   "triangles": 206,
+   "triangles": 212,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2204,7 +2155,7 @@
     0.0125,
     0.0405
    ],
-   "triangles": 206,
+   "triangles": 212,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2228,7 +2179,7 @@
     0.0125,
     0
    ],
-   "triangles": 2248,
+   "triangles": 2414,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2252,7 +2203,7 @@
     0,
     0
    ],
-   "triangles": 895,
+   "triangles": 966,
    "materials": [
     "MAT_Dynamic"
    ]
@@ -2278,7 +2229,7 @@
     1.35,
     -0.62
    ],
-   "triangles": 8,
+   "triangles": 70,
    "materials": [
     "MAT_Wall"
    ]
@@ -2290,7 +2241,7 @@
     0,
     0
    ],
-   "triangles": 932,
+   "triangles": 9733,
    "materials": [
     "MAT_Static"
    ]

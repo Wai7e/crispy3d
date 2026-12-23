@@ -623,7 +623,7 @@ section{padding-block:clamp(90px,12vw,170px)}
 .desk__hint{margin:34px 0 0 34px}
 .desk__hint.is-on{opacity:.92}
 .desk__close,.desk__bar{opacity:0;visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .5s}
-.hero.is-focus .desk__close,.hero.is-focus[data-mode=monitor] .desk__bar[data-for=monitor],.hero.is-focus[data-mode=fountain] .desk__bar[data-for=fountain],.hero.is-focus[data-mode=tablet] .desk__bar[data-for=tablet],.hero.is-focus[data-mode=card] .desk__bar[data-for=card]{opacity:1;visibility:visible;transition-delay:.45s,.45s,0s}
+.hero.is-focus .desk__close,.hero.is-focus[data-mode=monitor] .desk__bar[data-for=monitor],.hero.is-focus[data-mode=fountain] .desk__bar[data-for=fountain],.hero.is-focus[data-mode=tablet] .desk__bar[data-for=tablet],.hero.is-focus[data-mode=card] .desk__bar[data-for=card],.hero.is-focus[data-mode=window] .desk__bar[data-for=window]{opacity:1;visibility:visible;transition-delay:.45s,.45s,0s}
 .hero.is-focus:not([data-mode=monitor]) .hero__bg,.hero.is-focus:not([data-mode=monitor]) .hero__gl{touch-action:none}
 .desk__close{position:absolute;right:var(--gutter);top:104px;width:48px;height:48px;border-radius:50%;font-size:15px}
 .desk__bar{position:absolute;left:50%;bottom:clamp(18px,3.4svh,38px);transform:translate(-50%,14px);display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;max-width:calc(100vw - 28px)}
@@ -657,6 +657,13 @@ section{padding-block:clamp(90px,12vw,170px)}
 .desk__sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .desk__sound .on,.desk__sound[aria-pressed=true] .off{display:none}
 .desk__sound[aria-pressed=true]{color:var(--accent)}
+.desk__sky{position:absolute;left:calc(var(--gutter) + 104px);bottom:22px;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;transition:color .3s,opacity .4s}
+.desk__sky:hover{color:var(--accent)}
+.desk__sky svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hero[data-outside=day] .desk__sky .sun,.hero[data-outside=night] .desk__sky .moon{display:none}
+.hero.is-focus .desk__sky{opacity:0;pointer-events:none;visibility:hidden}
+.desk.is-waiting .desk__sky,.desk.is-waiting .desk__bar[data-for=window] .desk__txt{animation:deskWait .9s ease-in-out infinite alternate}
+@keyframes deskWait{to{opacity:.45}}
 .desk__sound[aria-pressed=true] .on{display:inline}
 .desk__reset{position:absolute;right:var(--gutter);bottom:58px;height:34px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted);background:rgba(10,10,10,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:color .3s}
 .desk__reset:hover{color:var(--fg)}
@@ -676,12 +683,15 @@ section{padding-block:clamp(90px,12vw,170px)}
   .hero--desk .hero__title{font-size:clamp(34px,10.6vw,84px);margin-bottom:14px}
   .hero--desk .hero__sub{max-width:min(560px,100%);font-size:clamp(13.5px,3.7vw,18px);line-height:1.5;margin-bottom:18px}
   .hero--desk .hero__veil{background:linear-gradient(180deg,rgba(7,7,8,.66),rgba(7,7,8,.42) 40%,transparent 56%,transparent 90%,var(--bg) 100%)}
+  .hero--desk .hero__cta .btn--ghost{background-color:rgba(12,12,12,.5)}
+  .hero--desk:not([data-outside=night]) .hero__veil{background:linear-gradient(180deg,rgba(7,7,8,.74),rgba(7,7,8,.70) 30%,rgba(7,7,8,.62) 38%,rgba(7,7,8,.12) 52%,transparent 60%,transparent 90%,var(--bg) 100%)}
   .hero--desk .hero__scroll{display:none}
   .desk__close{top:88px}
   /* phones: next to the "available" chip, and beside ✕ in a close-up */
   .desk__sound{left:auto;right:var(--gutter);bottom:auto;top:clamp(84px,12svh,150px);width:40px;padding:0;justify-content:center}.desk__sound span{display:none}
+  .desk__sky{left:auto;right:calc(var(--gutter) + 50px);bottom:auto;top:clamp(84px,12svh,150px);width:40px;padding:0;justify-content:center}.desk__sky span{display:none}
   .hero.is-focus .desk__sound{top:92px;right:calc(var(--gutter) + 60px)}
-  .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.desk__bar[data-for=card]{justify-content:center}.desk__bar[data-for=fountain] .desk__meta{width:auto}.desk__time{display:none}.desk__tools [data-desk=tablet]{display:none}.hero.is-focus .desk__bar{transform:none}
+  .desk__bar{left:14px;right:14px;transform:translateY(14px);justify-content:space-between}.desk__bar[data-for=card],.desk__bar[data-for=window]{justify-content:center}.desk__bar[data-for=fountain] .desk__meta{width:auto}.desk__time{display:none}.desk__tools [data-desk=tablet]{display:none}.hero.is-focus .desk__bar{transform:none}
   .desk__meta{flex:1;flex-direction:column;gap:0;align-items:center}.desk__title{max-width:42vw;font-size:14px}
   .desk__reset{bottom:20px;right:14px}
 }

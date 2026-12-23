@@ -150,10 +150,10 @@ export function crtGlass(light) {
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: light.U,
     vertexShader: 'varying vec3 w, n; void main(){ vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * q; }',
     fragmentShader: /* glsl */`
-      varying vec3 w, n; uniform samplerCube uEnvCube; uniform vec3 uLampPos, uLampCol; uniform float uLamp, uAmbLevel;
+      varying vec3 w, n; uniform samplerCube uEnvCube; uniform vec3 uLampPos, uLampCol; uniform vec3 uAmb; uniform float uLamp;
       void main(){
         vec3 N = normalize(n), V = normalize(cameraPosition - w), R = reflect(-V, N); float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.);
-        vec3 c = textureLod(uEnvCube, R, 3.4).rgb * uAmbLevel; vec3 l = uLampPos - w; float d = length(l); l /= d;
+        vec3 c = textureLod(uEnvCube, R, 3.4).rgb * uAmb; vec3 l = uLampPos - w; float d = length(l); l /= d;
         c += uLampCol * uLamp * (pow(max(dot(R, l), 0.), 500.) * 26. + pow(max(dot(R, l), 0.), 22.) * .35) / (d * d + .05);
         gl_FragColor = vec4(c * f * .62, 1.);
       }`,

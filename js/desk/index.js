@@ -2,11 +2,12 @@
    The Artist's Desk — entry: decides on quality, mounts the scene over the poster, connects it to the page.
    Everything here is optional for the visitor: without WebGL the poster and the regular buttons stay.
    ============================================================ */
-import { QUALITY } from './config.js';
+import { QUALITY, OUTSIDE } from './config.js';
 import { createState } from './state.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+const visit = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; } };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
 function detect() {
@@ -24,7 +25,8 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
   const hero = $('.hero'), canvas = $('.hero__gl'), ui = $('.desk'), params = new URLSearchParams(location.search);
   if (!hero || !canvas) return null; const level = params.get('q') || detect(); if (!level || !QUALITY[level]) { hero.classList.add('is-static'); return null; }
   const q = { ...QUALITY[level] }, touch = matchMedia('(pointer:coarse)').matches; if (innerWidth < 760) q.mobileAssets = true;
-  const state = createState({ activeProject: 0, monitorPower: true, lampPower: true, lampLevel: 1, materialMode: 'render', cameraMode: 'desk', qualityLevel: level, draggedObject: null, soundEnabled: false });
+  const outside = [params.get('outside'), visit('desk-outside'), OUTSIDE.start].find(v => v === 'day' || v === 'night');
+  const state = createState({ outside, activeProject: 0, monitorPower: true, lampPower: true, lampLevel: 1, materialMode: 'render', cameraMode: 'desk', qualityLevel: level, draggedObject: null, soundEnabled: false });
 
   const hint = $('.desk__hint'), title = $('.desk__title'), count = $('.desk__count'), link = $('.desk__case'), reset = $('.desk__reset'), live = $('.desk__live');
   let desk = null, hintOn = null, slides = 0, seen = true;
@@ -33,7 +35,7 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
   const mode = () => state.get('cameraMode');
   const focus = m => {
     if (mode() === m || !desk || desk.setFocus(m) === false) return; const was = mode(), near = m !== 'desk'; stopSlides(); state.set('cameraMode', m); hero.classList.toggle('is-focus', near); if (near) hero.dataset.mode = m;
-    if (near) { if (scrollY > 4) lenis ? lenis.scrollTo(0, { duration: .8 }) : scrollTo(0, 0); $('.desk__close').focus({ preventScroll: true }); live.textContent = { monitor: '', tablet: 'Close to the pen display', fountain: 'Close to the fountain', card: 'Holding the business card' }[m]; syncBars(); }
+    if (near) { if (scrollY > 4) lenis ? lenis.scrollTo(0, { duration: .8 }) : scrollTo(0, 0); $('.desk__close').focus({ preventScroll: true }); live.textContent = { monitor: '', tablet: 'Close to the pen display', fountain: 'Close to the fountain', card: 'Holding the business card', window: 'Looking out of the window' }[m]; syncBars(); }
     else if (was !== 'desk' && document.activeElement?.closest?.('.desk')) document.activeElement.blur();
   };
   const goContact = () => { if (mode() !== 'desk') { focus('desk'); setTimeout(contact, reduced ? 0 : 420); } else contact(); };
@@ -47,6 +49,7 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
     if (mode() !== 'desk') { focus('desk'); setTimeout(go, reduced ? 0 : 350); } else go();
   };
   const on = {
+    waiting(v) { ui.classList.toggle('is-waiting', !!v); },
     open, contact: goContact, focus, browse: stopSlides, miss() { if (mode() !== 'desk') focus('desk'); }, size: () => syncBars(), dragging(v) { state.set('draggedObject', v || null); hero.classList.toggle('is-dragging', v); }, changed(v) { reset.hidden = !v; },
     hint(t, x, y, type, drawing) {
       hero.classList.toggle('is-hot', !!t); hero.classList.toggle('is-drawing', !!drawing); if (t !== hintOn) { hintOn = t; hint.classList.toggle('is-on', !!t && !touch); if (t) hint.textContent = t; document.dispatchEvent(new CustomEvent('desk:hover', { detail: t ? type : null })); }
@@ -68,7 +71,8 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
     if (t) { range.size.value = lv(t.state.size); $$('[data-tool]', ui).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t.state.tool))); }
   }
   const calls = {
-    close: () => focus('desk'), reset: () => desk.reset(), sound: () => state.set('soundEnabled', !state.get('soundEnabled')), monitor: () => focus('monitor'), fountain: () => focus('fountain'), tablet: () => focus('tablet'), card: () => focus('card'), lightning: () => desk.actions.window_storm(), contact: goContact,
+    close: () => focus('desk'), reset: () => desk.reset(), sound: () => state.set('soundEnabled', !state.get('soundEnabled')), monitor: () => focus('monitor'), fountain: () => focus('fountain'), tablet: () => focus('tablet'), card: () => focus('card'), contact: goContact, window: () => focus('window'),
+    weather: () => state.get('outside') === 'day' ? desk.actions.window_gust() : desk.actions.window_storm(),
     freeze: () => desk.actions.fountain_time(desk.flow.goal > .01 ? 0 : 1),
   };
   $$('[data-desk]', ui).forEach(b => b.addEventListener('click', () => { const a = b.dataset.desk; (calls[a] || desk.actions[a])?.(); syncBars(); }));
@@ -76,11 +80,16 @@ export async function mountDesk({ projects, lenis, reduced, onReady }) {
   setInterval(() => { if (mode() === 'fountain' && seen && !document.hidden) { const f = desk.fountain; prog.textContent = f.names[f.program]; parts.textContent = `${f.count.toLocaleString('en-US')} particles, ${desk.flow.goal < .02 ? 'frozen' : desk.flow.goal < .9 ? 'slow motion' : 'live'}`; } else if (mode() === 'tablet') syncBars(); }, 250);
   state.on('activeProject', i => { const p = list[i]; title.textContent = p.title; count.textContent = `${String(i + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`; link.href = `project.html?id=${p.id}`; if (!slides) live.textContent = `Project ${i + 1} of ${list.length}: ${p.title}`; }, true);
   const press = (k, f) => state.on(k, v => $$(f(v), ui).forEach(b => b.setAttribute('aria-pressed', b.dataset.value ? b.dataset.value === v : !!v)), true);
-  press('lampPower', () => '[data-desk="lamp_toggle"]'); press('monitorPower', () => '[data-desk="monitor_power"]'); press('soundEnabled', () => '[data-desk="sound"]'); press('materialMode', () => '[data-value]');
+  press('lampPower', () => '[data-desk="lamp_toggle"]'); press('monitorPower', () => '[data-desk="monitor_power"]'); press('soundEnabled', () => '[data-desk="sound"]'); press('materialMode', () => '.desk__tools [data-value]'); press('outside', () => '.desk__bar [data-value]');
+  const sky = $('.desk__sky'), weather = $$('[data-desk="weather"]', ui); let told = false;
+  state.on('outside', v => {
+    const day = v === 'day'; hero.dataset.outside = v; sky.setAttribute('aria-label', day ? 'Outside: rainy day. Switch to the night storm' : 'Outside: night storm. Switch to the rainy day'); $('span', sky).textContent = day ? 'Night storm' : 'Rainy day'; weather.forEach(b => { b.textContent = day ? 'Gust of wind' : 'Lightning'; });
+    if (told) { visit('desk-outside', v); live.textContent = day ? 'Outside: a rainy day in the mountains' : 'Outside: a thunderstorm at night'; } told = true;
+  }, true);
   addEventListener('keydown', e => {
     const m = mode(), A = desk.actions, side = { ArrowLeft: 0, ArrowRight: 1 }[e.key]; if (m === 'desk' || e.ctrlKey && e.key !== 'z' || e.altKey || e.metaKey && e.key !== 'z') return;
     if (e.key === 'Escape') focus('desk'); else if (e.target.matches?.('input')) return;
-    else if (side !== undefined && m === 'monitor') side ? A.project_next() : A.project_previous(); else if (side !== undefined && m === 'fountain') side ? A.fountain_next() : A.fountain_previous(); else if (side !== undefined && m === 'card') A.card_flip();
+    else if (side !== undefined && m === 'monitor') side ? A.project_next() : A.project_previous(); else if (side !== undefined && m === 'fountain') side ? A.fountain_next() : A.fountain_previous(); else if (side !== undefined && m === 'card') A.card_flip(); else if (side !== undefined && m === 'window') side ? A.outside_night() : A.outside_day();
     else if (m === 'tablet' && (e.key === 'z')) A.tablet_undo(); else if (m === 'tablet' && e.key === 'e') A.tablet_eraser(); else if (m === 'tablet' && e.key === 'b') A.tablet_brush(); else return;
     e.preventDefault(); syncBars();
   });

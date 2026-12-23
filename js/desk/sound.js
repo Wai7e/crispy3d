@@ -33,6 +33,7 @@ export function createSound(state) {
   state.on('soundEnabled', ambience); document.addEventListener('visibilitychange', () => { if (ctx && on()) document.hidden ? ctx.suspend() : ctx.resume(); });
   return {
     key() { burst({ f: 2400, ms: 26, gain: .22 }); setTimeout(() => burst({ f: 1300, ms: 34, gain: .12 }), 62); }, click() { burst({ f: 3200, ms: 18, gain: .16 }); }, tick() { burst({ f: 4200, q: 4, ms: 9, gain: .14 }); }, whoosh() { burst({ f: 500, q: .8, ms: 260, gain: .06, slide: 3 }); },
+    knock() { tone(210, 120, 70, .10); burst({ f: 900, q: 1.2, ms: 34, gain: .12 }); setTimeout(() => { tone(200, 115, 70, .08); burst({ f: 850, q: 1.2, ms: 30, gain: .09 }); }, 130); },
     thud() { burst({ f: 240, q: .8, ms: 90, gain: .3, type: 'lowpass' }); }, crt(up) { tone(up ? 90 : 900, up ? 1400 : 60, up ? 420 : 260, .02); burst({ f: 900, ms: 60, gain: .1 }); }, drop() { tone(620 + R() * 300, 1500, 90, .035); },
     /** the flash first, the sound later: `delay` seconds away */
     thunder(delay, power = 1) { if (on()) setTimeout(() => on() && roll(delay, power), delay * 1000); },

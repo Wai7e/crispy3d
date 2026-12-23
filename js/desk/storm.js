@@ -1,20 +1,22 @@
 /* ============================================================
-   The window: a storm over a river.
-   1. OUTSIDE  the far bank, the street lamp and the trees are Cycles renders (night light and lightning light apart). Every frame
-               they are put together in one HDR texture: driving clouds, waves with the lights of the town in them, trees bending
-               in the gusts, lightning, and rain that is really there: thousands of drops in depth, lit by the lamp and the flashes.
-               Everything that shows the outdoors (pane, drops, mirrors, fountain) looks this texture up by direction.
+   The window. Two views outside, night storm and day rain, share one sheet of wet glass.
+   1. OUTSIDE  night: the far bank, the street lamp and the trees are Cycles renders (night light and lightning light apart), put together every
+               frame with driving clouds, waves with the lights of the town in them, trees bending in the gusts and lightning.
+               day: a mountainside under low cloud, rendered in Cycles in three layers: hills and sky, cloud and mist, the trees in front.
+               The cloud drifts, sheets of rain cross the valley, the branches move.
+               Over both falls rain that is really there: thousands of drops in depth.
+               Everything that shows the outdoors (pane, drops, mirrors, fountain) looks the result up by direction.
    2. GLASS    stays clear: the view behind it is not bent. On it sit three sizes of water: a fine spray that only glints, still
                droplets, and drops that hit, merge, run and wipe a lane through the spray, leaving a string of beads. Now and then a thin
                broken rivulet comes down from the top edge. Breath on the inside can be wiped with the cursor.
    One gust drives it all: rain slant, trees, waves, how much water hits the glass.
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
-import { STORM } from './config.js';
-import { GLSL, OUT } from './lighting.js';
-import { clamp, damp } from './state.js';
+import { STORM, LIGHT } from './config.js';
+import { GLSL, OUT, DAY } from './lighting.js';
+import { clamp, damp, lerp } from './state.js';
 
-const X0 = -.17, Y0 = .735, W = 1.42, H = 1.365, GZ = -.6685;                         // simulated part of the pane, metres
+const X0 = -.17, Y0 = .800, W = 1.42, H = 1.30, GZ = -.7585;                         // simulated part of the pane, metres
 const SHORE = -14 / 330;                                                              // where the far bank meets the water, tan
 const MAX_EQ = 104, SRC_COLOR = 202, rnd = Math.random;
 const QUAD = 'varying vec2 u; void main(){ u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -28,23 +30,22 @@ function noiseTexture(n = 128) {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-export function createStorm(renderer, light, { night, fore, flash, sky }, q, { reduced }) {
+export function createStorm(renderer, light, q, { reduced }) {
   const U = light.U, Q = q.storm, res = Q.res, N = Q.drops, half = { type: T.HalfFloatType, generateMipmaps: false, depthBuffer: false };
-  for (const t of [night, fore, flash, sky]) { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.needsUpdate = true; }
   const noise = noiseTexture();
-  const rtOut = new T.WebGLRenderTarget(Q.view, Math.round(Q.view * OUT.h / OUT.w), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.MirroredRepeatWrapping, wrapT: T.MirroredRepeatWrapping, depthBuffer: false });
+  const rtOut = new T.WebGLRenderTarget(Q.view, Math.round(Q.view * OUT.h / OUT.w), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.MirroredRepeatWrapping, wrapT: T.ClampToEdgeWrapping, depthBuffer: false });
   const rtFog = new T.WebGLRenderTarget(res >> 1, Math.round(res * H / W / 2), { ...half, format: T.RGFormat });
   const rtTrail = new T.WebGLRenderTarget(res, Math.round(res * H / W), { ...half, format: T.RedFormat });
   const rtBeads = new T.WebGLRenderTarget(Q.tile, Q.tile, { depthBuffer: true, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }), TILE = .34;
-  U.uOut.value = rtOut.texture; U.uOutL.value = Math.log2(Q.view / OUT.w / 1181 * STORM.zoom); const map = U.uOutM.value.set(STORM.zoom, 0, 0);
+  U.uOut.value = rtOut.texture; const NM = new T.Vector3(1.5, 0, 0), DM = new T.Vector3(1.6, 0, 0), RM = new T.Vector3(1.5, 0, 0), have = { night: false, day: false };      // zoom and shift: which direction of a picture appears at which direction of the view
   const cam = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), scene = new T.Scene();
-  const S = { uNight: { value: night }, uFore: { value: fore }, uFl: { value: flash }, uSky: { value: sky }, uNz: { value: noise }, uBolt: U.uBolt, uBoltR: U.uBoltR, uFlash: U.uFlash, uSt: U.uSt, uWind: { value: new T.Vector4(.6, 0, 0, 0) }, uFall: { value: 0 } };
+  const S = { uNight: { value: null }, uFore: { value: null }, uFl: { value: null }, uSky: { value: null }, uBack: { value: null }, uCloud: { value: null }, uMist: { value: null }, uNear: { value: null }, uNz: { value: noise }, uOutR: U.uOutR, uNM: { value: NM }, uDM: { value: DM }, uRM: { value: RM }, uDay: U.uDay, uGain: { value: LIGHT.day.out }, uBolt: U.uBolt, uBoltR: U.uBoltR, uFlash: U.uFlash, uSt: U.uSt, uWind: { value: new T.Vector4(.6, 0, 0, 0) }, uFall: { value: 0 } };
 
   /* ---------- 1. outside ---------- */
   const compose = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     uniforms: S, depthTest: false, depthWrite: false, defines: { REFL: q.lite ? 2 : 5 }, vertexShader: QUAD,
     fragmentShader: /* glsl */`
-      varying vec2 u; uniform sampler2D uNight, uFore, uFl, uSky, uNz, uBolt; uniform vec4 uFlash, uBoltR, uWind; uniform float uSt;
+      varying vec2 u; uniform sampler2D uNight, uFore, uFl, uSky, uNz, uBolt; uniform vec4 uFlash, uBoltR, uWind, uOutR; uniform vec3 uNM; uniform float uSt;
       const vec4 R = vec4(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)}, ${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}); const float SHORE = ${SHORE.toFixed(5)}; const vec3 FC = vec3(.62, .77, 1.);
       vec3 dec(vec3 c){ return c * c * c * 9.; }
       // sky and far bank, without the river
@@ -57,8 +58,8 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
         return s * (1. - land) + n + FC * uFlash.z * f * f * mix(fall, 1., .5) * 1.05 + vec3(.80, .88, 1.) * bo;      // it strikes the river, in front of the town
       }
       void main(){
-        vec2 t = R.xy + u * R.zw; vec3 col; float gust = uWind.x;
-        if (t.y > SHORE) col = far(u, 0.);
+        vec2 t = (uOutR.xy + u * uOutR.zw) * uNM.x + uNM.yz, pu = (t - R.xy) / R.zw; vec3 col; float gust = uWind.x;
+        if (t.y > SHORE) col = far(pu, 0.);
         else {                                                                      // the river: every pixel mirrors a tall stretch of the far bank, broken up by the waves
           float D = 14. / -t.y; vec2 g = vec2(t.x * D, D); float near = smoothstep(330., 70., D);
           vec4 a = texture2D(uNz, g / vec2(23., 34.) + vec2(uSt * .055, uSt * .035)), b = texture2D(uNz, g.yx / vec2(17., 9.) - vec2(uSt * .07, uSt * .11)), c = texture2D(uNz, g / vec2(140., 90.) + vec2(uSt * .012, 0.));
@@ -67,7 +68,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
           for (int i = 0; i < REFL; i++){ float h = (float(i) + j) / float(REFL), w = exp(-h * 2.3); r += far((vec2(t.x + sl.x * .010 * (1. + h), max(m + (h * h * .26 + sl.y * .045 * near * (1. + 2. * h)) * rough, SHORE + .002)) - R.xy) / R.zw, 2.2 + 1.8 * h) * w; ws += w; }
           float sn = clamp(-t.y * 1.1 + sl.y * .22, .01, 1.), F = .03 + .97 * pow(1. - sn, 5.); col = r / ws * F * (.50 + 1.0 * mix(.5, a.b * .5 + b.b * .5, near));
           float crest = smoothstep(.60, .88, a.b * .6 + b.b * .5 + (gust - .6) * .10) * near; col += (vec3(.0026, .0046, .0072) + FC * uFlash.z * .040) * (.4 + 1.2 * a.b) + crest * (vec3(.0080, .0090, .0110) + FC * uFlash.z * .16);
-          col = mix(far(u + vec2(0., .012), 1.), col, smoothstep(0., -.0035, t.y - SHORE));
+          col = mix(far(pu + vec2(0., .012), 1.), col, smoothstep(0., -.0035, t.y - SHORE));
         }
         // the street lamp glows through wet air, more when the rain thickens
         vec2 lp = t - vec2(.2585, -.0345); float veil = texture2D(uNz, vec2((t.x + t.y * .22 * gust) * 2.6, t.y * .9 + uSt * 1.35)).a, ll = dot(lp, lp);
@@ -75,27 +76,51 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
         // trees: trunks lean with the gust, leaves shiver on top of it; the lamp post stays where it is
         float hgt = pow(clamp((t.y + .46) / .60, 0., 1.4), 1.5), lag = texture2D(uNz, vec2(t.x * .55 - uSt * .085, t.y * .3 + uSt * .021)).b; vec4 lf = texture2D(uNz, t * 5.5 - vec2(uSt * .85, uSt * .23)), lf2 = texture2D(uNz, t * 15. - vec2(uSt * 1.7, -uSt * .6));
         vec2 d = vec2((lag * 1.5 - .28) * .042, -.008 * lag) * hgt * gust + ((lf.rg - .5) * .013 + (lf2.rg - .5) * .0050) * (.25 + gust) * hgt;
-        vec2 uf = u - d / R.zw; float sw = min(texture2D(uFl, u).b, texture2D(uFl, uf).b); uf = mix(u, uf, step(.5, sw));
+        vec2 uf = pu - d / R.zw; float sw = min(texture2D(uFl, pu).b, texture2D(uFl, uf).b); uf = mix(pu, uf, step(.5, sw));
         vec4 fo = texture2D(uFore, uf); float ff = texture2D(uFl, uf).g; vec3 fc = min(dec(fo.rgb), vec3(3.2)) * (sw > .5 ? .82 + .36 * lf.b : 1.) + FC * uFlash.z * ff * ff * .95; col = mix(col, fc, fo.a);
         gl_FragColor = vec4(col, 1.);
       }`,
   })); compose.frustumCulled = false;
+  const D4 = [DAY.x, DAY.y, DAY.w, DAY.h].map(v => v.toFixed(3)).join(', ');
+  const composeDay = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    uniforms: S, depthTest: false, depthWrite: false, transparent: true, vertexShader: QUAD,
+    fragmentShader: /* glsl */`
+      varying vec2 u; uniform sampler2D uBack, uCloud, uMist, uNear, uNz; uniform vec4 uOutR, uWind; uniform vec3 uDM; uniform float uSt, uDay, uGain;
+      const vec4 R = vec4(${D4}); vec3 dec(vec3 c){ return pow(c, vec3(2.2)) * ${DAY.max.toFixed(2)}; }
+      vec4 mist(vec2 p){ vec4 m = texture2D(uMist, p); return vec4(dec(m.rgb) * m.a, m.a); }
+      void main(){
+        vec2 t = (uOutR.xy + u * uOutR.zw) * uDM.x + uDM.yz, p = (t - R.xy) / R.zw; float gust = uWind.x; vec4 hill = texture2D(uBack, p); vec3 col = dec(hill.rgb);
+        // cloud: the wind carries it along; two copies, half a period apart, take turns so it never jumps back
+        vec4 n1 = texture2D(uNz, p * vec2(1.3, .9) + vec2(uSt * .0012, 0.)), n2 = texture2D(uNz, p * vec2(3.3, 2.5) - vec2(uSt * .0021, uSt * .0007));
+        vec2 f = vec2(.034, .003) + (n1.rg - .5) * vec2(.026, .022) + (n2.rg - .5) * .012; float a = fract(uSt / 44.), b = fract(uSt / 44. + .5);
+        vec4 m = mix(mist(p - f * (a - .5)), mist(p - f * (b - .5)), abs(1. - 2. * a)); float thin = clamp(.80 + .55 * (n1.b * .6 + n2.a * .4), .7, 1.15); m *= mix(thin, 1., smoothstep(.75, .97, m.a)); m *= min(1., 1. / max(m.a, .001));
+        vec3 sky = mix(dec(texture2D(uCloud, p - f * (a - .5) * 1.5).rgb), dec(texture2D(uCloud, p - f * (b - .5) * 1.5).rgb), abs(1. - 2. * a)); col = mix(sky, col * (1. - m.a) + m.rgb, hill.a);      // sky and mist move, the ridge between them does not
+        // sheets of rain crossing the valley
+        float sh = smoothstep(.50, .84, texture2D(uNz, vec2(p.x * .85 + p.y * .30 - uSt * .013, p.y * .20 + uSt * .022)).b) * .6 + smoothstep(.55, .9, texture2D(uNz, vec2(p.x * 2.1 + p.y * .7 - uSt * .021, p.y * .5 + uSt * .06)).a) * .4; col = mix(col, vec3(.300, .318, .335), sh * (.07 + .16 * gust));
+        // the trees in front: the crown leans with the gust, twigs shiver on top of it
+        float hgt = .25 + smoothstep(-.36, .40, t.y), lag = texture2D(uNz, vec2(t.x * .55 - uSt * .085, t.y * .3 + uSt * .021)).b; vec4 l1 = texture2D(uNz, t * 5.5 - vec2(uSt * .55, uSt * .17)), l2 = texture2D(uNz, t * 15. - vec2(uSt * 1.1, -uSt * .45));
+        vec2 d = vec2((lag * 1.5 - .45) * .016, -.004 * lag) * hgt * gust + ((l1.rg - .5) * .0058 + (l2.rg - .5) * .0020) * (.30 + gust); vec4 n = texture2D(uNear, p - d / R.zw);
+        col = mix(col, dec(n.rgb) * (.90 + .20 * l1.b), n.a);
+        // a little more depth than the wet air left in it, colour of a grey day
+        float l = dot(col, vec3(.3, .6, .1)); col = mix(vec3(l), col, 1.22) * pow(max(l, .012) / .26, .13); gl_FragColor = vec4(col * uGain, uDay);
+      }`,
+  })); composeDay.frustumCulled = false;
 
   /* falling rain: every streak is a drop at its own distance, blurred by the shutter. A third of them fall around the lamp */
   const mk = n => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4), b = new T.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(T.DynamicDrawUsage); b.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', a); g.setAttribute('iB', b); g.instanceCount = 0; return g; };
   const rainGeo = mk(Q.rain); for (let i = 0; i < Q.rain; i++) { rainGeo.attributes.iA.array.set([rnd(), rnd(), rnd(), rnd()], i * 4); rainGeo.attributes.iB.array[i] = rnd(); } rainGeo.instanceCount = Q.rain;
   const rain = new T.Mesh(rainGeo, new T.ShaderMaterial({
-    uniforms: { ...S, px: { value: OUT.w / Q.view } }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
+    uniforms: { ...S, px: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
     vertexShader: /* glsl */`
-      attribute vec4 iA; attribute float iB; uniform vec4 uFlash, uWind; uniform float uFall, px; varying vec2 p; varying vec3 c;
+      attribute vec4 iA; attribute float iB; uniform vec4 uFlash, uWind, uOutR; uniform vec3 uRM; uniform float uFall, uDay, px; varying vec2 p; varying vec3 c;
       void main(){
-        p = position.xy; bool l = iB < .36; float z = l ? 17. + 13. * iA.z : 1.7 + 24. * iA.z * iA.z, vf = .84 + .32 * iA.w, wind = 1.4 + 6.2 * uWind.x;
-        vec2 span = l ? vec2(.36, .40) : vec2(1.22, .90), o = l ? vec2(.262, -.105) : vec2(.39, .10), f = vec2(fract(iA.x + uWind.z / (z * span.x)), 1. - fract(iA.y + uFall * vf / (z * span.y))), q = o + (f - .5) * span;
+        p = position.xy; vec2 r0 = uOutR.xy * uRM.x + uRM.yz, rs = uOutR.zw * uRM.x; bool l = iB < .36 && uDay < .5; float z = l ? 17. + 13. * iA.z : 1.7 + 24. * iA.z * iA.z, vf = .84 + .32 * iA.w, wind = 1.4 + 6.2 * uWind.x;
+        vec2 span = l ? vec2(.36, .40) : rs * 1.2, o = l ? vec2(.262, -.105) : r0 + rs * .5, f = vec2(fract(iA.x + uWind.z / (z * span.x)), 1. - fract(iA.y + uFall * vf / (z * span.y))), q = o + (f - .5) * span;
         vec2 e = l ? smoothstep(vec2(0.), vec2(.22), f) * smoothstep(vec2(1.), vec2(.78), f) : vec2(1.);
         vec2 L = vec2(wind, -9. * vf) * .030 / z, n = normalize(vec2(-L.y, L.x)); float w0 = .0012 / z, w = sqrt(w0 * w0 + .0010 * .0010 + px * px * .3);
         vec3 P = vec3(q * z, z) - vec3(6.55, -.85, 25.5); float d2 = dot(P, P);
-        c = (vec3(1., .74, .46) * (26. / (d2 + 1.6) + .045) + vec3(.085, .098, .120) + vec3(.62, .77, 1.) * uFlash.z * 2.2) * (w0 / w) * 1.25 * e.x * e.y;
-        q += L * (p.y * .5) * (1. + w / length(L)) + n * p.x * w * 1.6; gl_Position = vec4((q - vec2(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)})) / vec2(${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}) * 2. - 1., 0., 1.);
+        c = mix(vec3(1., .74, .46) * (26. / (d2 + 1.6) + .045) + vec3(.085, .098, .120) + vec3(.62, .77, 1.) * uFlash.z * 2.2, vec3(.92, .97, 1.03), uDay) * (w0 / w) * 1.25 * e.x * e.y;
+        q += L * (p.y * .5) * (1. + w / length(L)) + n * p.x * w * 1.6; gl_Position = vec4((q - r0) / rs * 2. - 1., 0., 1.);
       }`,
     fragmentShader: 'varying vec2 p; varying vec3 c; void main(){ gl_FragColor = vec4(c * exp(-p.x * p.x * 3.2) * smoothstep(1., .55, abs(p.y)), 1.); }',
   })); rain.frustumCulled = false;
@@ -103,8 +128,8 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   /* ---------- 2. glass ---------- */
   const rect = { value: new T.Vector4(X0, Y0, W, H) };
   const SHAPE = 'float a = atan(p.y, p.x), tear = clamp(st - 1., 0., 1.); vec2 q = p; q.x /= mix(1., mix(1.05, .62, smoothstep(-.4, 1., p.y)), tear); float w = 1. + .06 * sin(a * 2. + s * 40.) + .045 * sin(a * 3. + s * 91.) + .02 * sin(a * 5. + s * 17.), d = dot(q, q) / (w * w);';
-  const GLINT = `vec3 glow(vec2 t, vec3 w, vec3 toL, float dL){ vec3 a = outside(vec2(t.x, .16), 6., 0.), b = outside(vec2(t.x, -.03), 5.6, 0.); return (a * 1.7 + min(b, 1.2) * .85 + vec3(.017, .020, .026)) * ${STORM.glint.toFixed(2)} + uLampCol * uLamp * .0065 / (dL * dL + .10); }`;
-  const SOFT = `vec3 soft(vec2 t, float lod){ vec2 k = vec2(${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}) / uOutM.x; float l = max(lod + uOutL, 0.); vec2 sz = vec2(textureSize(uOut, 0)) / exp2(l), px = k / sz; vec2 c = (t + (uOutM.yz - vec2(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)})) / uOutM.x) / px - .5, f = fract(c), f2 = f * f, f3 = f2 * f;
+  const GLINT = `vec3 glow(vec2 t, vec3 w, vec3 toL, float dL){ vec3 a = outside(vec2(t.x, .16), 6., 0.), b = outside(vec2(t.x, -.03), 5.6, 0.); return (a * 1.7 + min(b, 1.2) * .85 + vec3(.017, .020, .026) * (1. - uDay)) * uGl + uLampCol * uLamp * .0065 / (dL * dL + .10); }`;
+  const SOFT = `vec3 soft(vec2 t, float lod){ vec2 k = uOutR.zw; float l = max(lod + uOutL, 0.); vec2 sz = vec2(textureSize(uOut, 0)) / exp2(l), px = k / sz; vec2 c = (t - uOutR.xy) / px - .5, f = fract(c), f2 = f * f, f3 = f2 * f;
     vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, o0 = (w1 / a - 1. - f) * px, o1 = (w3 / b + 1. - f) * px;
     return (outside(t + vec2(o0.x, o0.y), lod, 0.) * a.x + outside(t + vec2(o1.x, o0.y), lod, 0.) * b.x) * a.y + (outside(t + vec2(o0.x, o1.y), lod, 0.) * a.x + outside(t + vec2(o1.x, o1.y), lod, 0.) * b.x) * b.y; }`;
   const beadMat = new T.ShaderMaterial({
@@ -226,7 +251,7 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   }
   /** tan-space x of the strike; at most one strike every 1.3 s and two soft pulses in it, far below any flicker limit */
   function strike(x, power = 1) {
-    if (clock - lastStrike < 1.3) return false; lastStrike = clock; const w = .24, tx = clamp((x ?? pickDir()) * map.x + map.y, OUT.x + .02, OUT.x + OUT.w - .02), ux = (tx - OUT.x) / OUT.w, v0 = (SHORE - OUT.y) / OUT.h;
+    if (clock - lastStrike < 1.3) return false; lastStrike = clock; const w = .24, tx = clamp((x ?? pickDir()) * NM.x + NM.y, OUT.x + .02, OUT.x + OUT.w - .02), ux = (tx - OUT.x) / OUT.w, v0 = (SHORE - OUT.y) / OUT.h;
     if (!reduced) paintBolt(); U.uBoltR.value.set(ux - w / OUT.w / 2, v0, w / OUT.w, .56); U.uFlash.value.x = ux; U.uFlash.value.y = v0 + .22 + rnd() * .1;
     strikes.push({ t: clock, k: power * (.8 + rnd() * .4), bolt: !reduced }); onThunder(.5 + rnd() * 1.4, power); return true;
   }
@@ -257,22 +282,22 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
         // tracks: a flat film with two bright edges that dries into nothing
         float h = texture2D(uTrail, g).r * in_; vec2 dh = vec2(texture2D(uTrail, g + vec2(uTx.x, 0.)).r - texture2D(uTrail, g - vec2(uTx.x, 0.)).r, texture2D(uTrail, g + vec2(0., uTx.y)).r - texture2D(uTrail, g - vec2(0., uTx.y)).r) * in_; vec4 tz = texture2D(uNz, vW.xy * vec2(5.3, 7.1)), ty = texture2D(uNz, vW.yx * vec2(17., 9.) + .2); float brk = clamp(tz.b * .6 + ty.a * .7 - .15, 0., 1.), mt = smoothstep(.06 + .30 * brk, .22 + .38 * brk, h); vec2 nt = -dh * 1.6; nt /= max(1., length(nt)); float en = length(nt);
         // spray and still droplets: lanes run through them, and they sit in drifts, not evenly
-        vec2 sp = vW.xy - uRectG.xy; float dr = texture2D(uNz, vW.xy * vec2(2.3, .62)).b * .65 + texture2D(uNz, vW.xy * vec2(6.1, 1.9) + .4).a * .35, dens = fw.g * smoothstep(.22, .74, dr + .10 * (uWind.x - .6)) * (1. - mt);
+        vec2 sp = vW.xy - uRectG.xy; float dr = texture2D(uNz, vW.xy * vec2(2.3, .62)).b * .65 + texture2D(uNz, vW.xy * vec2(6.1, 1.9) + .4).a * .35, dens = fw.g * smoothstep(.22, .74, dr + .10 * (uWind.x - .6)) * (1. - mt) * mix(1., .84, uDay);
         vec4 b = texture2D(uBeads, sp / ${TILE.toFixed(3)}, -.5); float bm = b.a * smoothstep(b.b - .10, b.b + .10, (.30 + .70 * dens) * fw.g * 1.05 - .04) * (1. - mt); vec2 nb = (b.rg - .5) * 2.; float ln = length(nb);
         vec4 s1 = texture2D(uSpray, sp / ${SPRAY.toFixed(3)}, -.7), s2 = texture2D(uSpray, sp.yx / ${(SPRAY * 1.37).toFixed(4)} + .31, -.7); vec2 sw = smoothstep(vec2(-.12), vec2(.12), vec2(dens) * 1.12 - vec2(s1.b / max(s1.a, .02), s2.b / max(s2.a, .02)));
         float spk = s1.r * sw.x + s2.r * sw.y * .8, veilS = (s1.g * sw.x + s2.g * sw.y) * (1. - bm);
         vec2 tt = t - nt * en * mt * vec2(.055, .040) * (1. - bm) - nb * bm * vec2(.40, .30);
-        vec3 clear = bm > .5 ? outside(tt, clamp(lod, .5, 5.5), 0.) : soft(tt, 1.15), col = min(clear, mix(20., 1.6, bm)) * mix(1. - .30 * en * mt, mix(1.02, mix(.62, .90, smoothstep(.0005, .0015, pm)), smoothstep(.6, 1., ln)), bm);
+        vec3 clear = bm > .5 ? outside(tt, clamp(lod, .5, 5.5), 0.) : soft(tt, uFoc), col = min(clear, mix(20., 1.6, bm)) * mix(1. - .30 * en * mt, mix(1.02, mix(.62, .90, smoothstep(.0005, .0015, pm)), smoothstep(.6, 1., ln)), bm);
         col = mix(col, outside(t, 4.2, 0.) * .90 + lit_ * .16, min(veilS, 1.) * .55); col = mix(col, outside(t, 4.6, 0.) + lit_ * .10, dens * dens * .20);      // between the specks there is mist too fine to see
         col += lit_ * (spk * (1. - bm) * 1.25 + bm * smoothstep(.45, .75, ln) * smoothstep(1.05, .85, ln) * smoothstep(.2, .85, -nb.y / max(ln, .01)) * 2.4 + smoothstep(.35, .95, en) * mt * (1. - bm) * (.26 + 2.4 * smoothstep(.42, .70, ty.b * .55 + tz.r * .45)) * (nt.x > 0. ? 1. : .55));
         vec2 n = nt * mt * (1. - bm) + nb * bm; float m = max(bm, min(veilS, 1.) * .3);
         vec3 N3 = normalize(vec3(n * .9, .55)), hv = normalize(toL - V); col += (bm + .5 * mt * en) * uLampCol * uLamp * pow(max(dot(N3, hv), 0.), 90.) * .32 / (dL * dL + .05);
         // breath on the inside gathers low and in the corners
-        float low = smoothstep(1.30, .74, vW.y), fog = fw.r * mix(.035, .34, low * low) * (.72 + .28 * sin(vW.x * 9. + sin(vW.y * 7.) * 1.6));
+        float low = smoothstep(1.36, .80, vW.y), fog = fw.r * mix(.035, .34, low * low) * (.72 + .28 * sin(vW.x * 9. + sin(vW.y * 7.) * 1.6));
         vec3 veil = outside(t, 5.4, 0.) * 1.02 + uWin * .035 + uLampTint * uLamp * .0030 / (dL * dL + .35) + vec3(.0016, .0018, .0022); col = mix(col, veil, fog);
-        col += uLampTint * uLamp * .0055 * exp(-(vW.y - .74) * 4.5);                    // the lit desk in the pane
+        col += uLampTint * uLamp * .0055 * exp(-(vW.y - .80) * 4.5);                    // the lit desk in the pane
         float wd = distance(vW, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); float seam = exp(-wd * wd * 5200.) * step(.002, uWave.w) * step(uWave.w, 2.9);
-        col = mix(col, vec3(.030, .031, .034) * (1. + .6 * m) + uWin * .12, mode.x); col = mix(col, vec3(.0045, .0046, .005) + uWin * .02, mode.y); col += vec3(1., .62, .32) * seam * 1.1;
+        col = mix(col, mix(vec3(.030, .031, .034), vec3(.150, .156, .166), uDay) * (1. + .6 * m) + uWin * .12, mode.x); col = mix(col, vec3(.0045, .0046, .005) + uWin * .02, mode.y); col += vec3(1., .62, .32) * seam * 1.1;
         col *= 1. + (ign(gl_FragCoord.xy) - .5) * .05; gl_FragColor = vec4(col, 1.);
       }`,
   });
@@ -283,8 +308,21 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   let wx = null;
   return {
     material, mesh: drops, drops: D, view: rtOut, get level() { return level; }, get gust() { return gust; }, set onThunder(f) { onThunder = f; },
-    /** the part of the pane this layout shows. x: metres, most of the water goes there; dir: view directions lightning may strike in; from, to: which direction outside appears at which direction of the view */
-    setReach({ x, dir, from, to }) { hotA = clamp(x[0], X0, X0 + W - .1); hotB = clamp(x[1], hotA + .1, X0 + W); hotT = dir; map.y = to[0] - from[0] * map.x; map.z = to[1] - from[1] * map.x; },
+    /** pictures of the outdoors; each set is loaded when it is first needed */
+    setPictures(kind, t) {
+      const names = kind === 'day' ? ['uBack', 'uMist', 'uNear', 'uCloud'] : ['uNight', 'uFore', 'uFl', 'uSky']; t.forEach((x, i) => { if (!x) return; x.wrapS = x.wrapT = T.MirroredRepeatWrapping; x.needsUpdate = true; S[names[i]].value?.dispose(); S[names[i]].value = x; }); have[kind] = true;
+    }, have,
+    /** where the camera looks through the pane: blend of two entries of STORM.views. rect: view directions the picture has to cover; night, day: zoom and shift of the pictures; wet: metres of pane most of the water goes to; dir: view directions lightning may strike in */
+    look(a, b, k) {
+      const R = U.uOutR.value, d = U.uDay.value, m = (v, x, y) => v.set(lerp(x[0], y[0], k), lerp(x[1], y[1], k), lerp(x[2], y[2], k)); R.set(...a.rect.map((v, i) => lerp(v, b.rect[i], k))); m(NM, a.night, b.night); m(DM, a.day, b.day); RM.lerpVectors(NM, DM, d);
+      const c = k > .5 ? b : a; hotA = clamp(c.wet[0], X0, X0 + W - .1); hotB = clamp(c.wet[1], hotA + .1, X0 + W); hotT = c.dir; U.uOutL.value = Math.log2(rtOut.width / R.z / 1181); rain.material.uniforms.px.value = R.z * RM.x / rtOut.width;
+    },
+    /** resolution of the picture: near is for looking out of the window */
+    resolve(v, near) { const px = near ? Q.near : Q.view, w = Math.round(Math.sqrt(px * px * .667 * v.rect[2] / v.rect[3]) / 2) * 2, h = Math.round(w * v.rect[3] / v.rect[2] / 2) * 2; if (w !== rtOut.width || h !== rtOut.height) rtOut.setSize(w, h); },
+    calm() { strikes = strikes.filter(k => clock - k.t > .8); wanted = null; next = STORM.every[0] * .4; },      // the storm is over
+    gustUp() { gustT = 1.45; gustLeft = 3.2; },
+    /** a knock on the glass: everything loose around the finger lets go */
+    knock(p) { for (const d of D) { const r = Math.hypot(d.x - p.x, d.y - p.y); if (r < .11 && rnd() < 1.1 - r * 6) { d.r = Math.max(d.r, RC + .0002 + rnd() * .0010); d.hold = r * 1.2; d.t = .06; } } for (let i = 0; i < 5; i++) add(p.x + (rnd() - .5) * .09, p.y + (rnd() - .5) * .06, RC + .0002 + rnd() * .0012); },
     strike, strikeAt(p, camera) { const d = p.clone().sub(camera.position), x = d.x / -d.z; if (!strike(x)) wanted = x; return true; },      // asked for right after another strike: it comes as soon as the pause is over
     /** cursor on the glass, world coordinates */
     wipeAt(p) {
@@ -292,11 +330,11 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
       for (let i = 1; i <= n && stamps.length < WN; i++) { const k = i / n, a = wx || [p.x, p.y], x = a[0] + (p.x - a[0]) * k, y = a[1] + (p.y - a[1]) * k; stamps.push([x, y, .030, .55, 1]); if (wx) for (let j = D.length - 1; j >= 0; j--) { const d = D[j]; if ((d.x - x) ** 2 + (d.y - y) ** 2 < .00048) D.splice(j, 1); } } wx = [p.x, p.y];
     },
     update(dt, rate = 1) {
-      const s = dt * rate; if (!reduced && s > 0) simulate(s); else if (reduced) clock += dt; U.uSt.value += reduced ? 0 : s;
-      if (!reduced && rate > .2) { next -= dt; sheet -= dt; if (next < 0) { next = STORM.every[0] + rnd() * (STORM.every[1] - STORM.every[0]); strike(); } else if (sheet < 0) { sheet = STORM.sheet[0] + rnd() * (STORM.sheet[1] - STORM.sheet[0]); glimmer(); } }
-      if (wanted !== null && strike(wanted)) wanted = null;
-      lightning(); upload(); keep(() => { paint(reduced ? 0 : s); draw(compose, rtOut); draw(rain, rtOut); });
+      const s = dt * rate, d = U.uDay.value; if (!reduced && s > 0) simulate(s); else if (reduced) clock += dt; U.uSt.value += reduced ? 0 : s;
+      if (!reduced && rate > .2 && d < .3) { next -= dt; sheet -= dt; if (next < 0) { next = STORM.every[0] + rnd() * (STORM.every[1] - STORM.every[0]); strike(); } else if (sheet < 0) { sheet = STORM.sheet[0] + rnd() * (STORM.sheet[1] - STORM.sheet[0]); glimmer(); } }
+      if (wanted !== null && (d > .5 || strike(wanted))) wanted = null;
+      lightning(); upload(); keep(() => { paint(reduced ? 0 : s); if (d < 1 || !have.day) draw(compose, rtOut); if (d > 0 && have.day) draw(composeDay, rtOut); draw(rain, rtOut); });
     },
-    dispose() { [rtOut, rtFog, rtTrail, rtBeads, rtSpray, night, fore, flash, sky, noise, boltTex].forEach(x => x.dispose()); [material, lens, beadMat, grow.material, dry.material, wipe.material, wipeT.material, segs.material, compose.material, rain.material].forEach(x => x.dispose()); [rainGeo, wipeGeo, segGeo, drops.geometry].forEach(x => x.dispose()); },
+    dispose() { [rtOut, rtFog, rtTrail, rtBeads, rtSpray, noise, boltTex, ...['uBack', 'uCloud', 'uMist', 'uNear', 'uNight', 'uFore', 'uFl', 'uSky'].map(n => S[n].value).filter(Boolean)].forEach(x => x.dispose()); [material, lens, beadMat, grow.material, dry.material, wipe.material, wipeT.material, segs.material, compose.material, composeDay.material, rain.material].forEach(x => x.dispose()); [rainGeo, wipeGeo, segGeo, drops.geometry].forEach(x => x.dispose()); },
   };
 }

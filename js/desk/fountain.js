@@ -118,16 +118,16 @@ export function createFountain(renderer, light, pipe, nodes, q, { reduced }) {
         vec3 R = reflect(-V, wn), Rf = refract(-V, wn, 1. / 1.33);
         vec3 bg = texture2D(uRef, clamp(v + n.xy * (.040 + .022 * t) * vec2(1., 1.), .002, .998)).rgb;
         float core = smoothstep(.25, 1.3, t) * nv;                                      // clear water: dark where it is thick, bright along the edges
-        vec3 refl = textureLod(uEnvCube, R, 1.2).rgb * uAmbLevel; if (R.z < -.05) refl += outside(R.xy / -R.z, 2.2, 0.) * 1.1;
-        vec3 thru = textureLod(uEnvCube, Rf, 1.6).rgb * uAmbLevel; if (Rf.z < -.05) thru += outside(Rf.xy / -Rf.z, 1.6, 0.);
+        vec3 refl = textureLod(uEnvCube, R, 1.2).rgb * uAmb; if (R.z < -.05) refl += outside(R.xy / -R.z, 2.2, 0.) * 1.1;
+        vec3 thru = textureLod(uEnvCube, Rf, 1.6).rgb * uAmb; if (Rf.z < -.05) thru += outside(Rf.xy / -Rf.z, 1.6, 0.);
         float gl = pow(max(dot(R, toL), 0.), 240.) * 2.4 + pow(max(dot(Rf, toL), 0.), 26.) * .55 + pow(max(dot(R, toL), 0.), 14.) * .10;
         vec3 lampC = uLampCol * uLamp * eL; float y = W.y - uFnt.y - .049;
         // the lamps sit under the jets: light travels up inside them and leaks where the surface is broken
         vec3 ledC = uLed * (exp(-y * 20.) * .95 + .035) * (.020 + .38 * foam + .34 * pow(1. - nv, 2.6) + .020 * t);
         vec3 col = mix(bg * vec3(.94, .97, 1.), thru * .75 + bg * .30, .36) * (1. - Fr) * (1. - .30 * core) + refl * Fr * 1.7 + lampC * min(gl, 1.6) + ledC;
-        vec3 white = lampC * (.30 + .70 * max(dot(wn, toL) * .6 + .4, 0.)) * .95 + vec3(.030, .032, .036) * uAmbLevel + winE(W, wn) * .9 + screenE(W, wn) * .8 + uLed * .10 * (exp(-y * 11.) + .12);
+        vec3 white = lampC * (.30 + .70 * max(dot(wn, toL) * .6 + .4, 0.)) * .95 + vec3(.11, .115, .12) * uAmb + winE(W, wn) * .9 + screenE(W, wn) * .8 + uLed * .10 * (exp(-y * 11.) + .12);
         col = mix(col, white, foam * .55); col += uWin * (.05 + .25 * Fr);
-        float wd = distance(W, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); vec3 clay = vec3(.46, .45, .435) * (lampC * max(dot(wn, toL), 0.) * 1. + vec3(.075, .076, .08) * (.55 + .45 * wn.y) * uAmbLevel + screenE(W, wn));
+        float wd = distance(W, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); vec3 clay = vec3(.46, .45, .435) * (lampC * max(dot(wn, toL), 0.) * 1. + vec3(.24) * (.55 + .45 * wn.y) * uAmb + screenE(W, wn));
         col = mix(col, clay, mode.x); float a = smoothstep(.04, .62, th.x) * (1. - mode.y); if (a < .02) discard; gl_FragColor = vec4(col, a);
       }`,
   })); water.frustumCulled = false; water.renderOrder = 4; water.name = 'Fountain_Jets';
@@ -151,11 +151,11 @@ export function createFountain(renderer, light, pipe, nodes, q, { reduced }) {
         // glow of the lamps scattered by water and bubbles
         float g1 = exp(-pow((r - .067) / .013, 2.)), g2 = exp(-pow((r - .030) / .011, 2.)); vec3 glow = uLed * (.020 + .060 * g1 + .045 * g2) * (.75 + .5 * ca * .5) * (1. + 2.2 * c.g);
         vec3 toL = uLampPos - W; float dL = length(toL); toL /= dL; vec3 lampC = uLampCol * uLamp * lampE(W, toL, dL);
-        vec3 refl = textureLod(uEnvCube, R, 1.).rgb * uAmbLevel + screenMirror(W, V, N, .04) + windowMirror(W, V, N, .10) * 1.1;
+        vec3 refl = textureLod(uEnvCube, R, 1.).rgb * uAmb + screenMirror(W, V, N, .04) + windowMirror(W, V, N, .10) * 1.1;
         vec3 col = (bed + glow) * (1. - Fr) + refl * Fr + lampC * (pow(max(dot(R, toL), 0.), 420.) * 3.2 + pow(max(dot(R, toL), 0.), 30.) * .10);
-        float foam = smoothstep(.05, .9, c.g); vec3 white = lampC * .75 + vec3(.028) * uAmbLevel + uLed * .10 + winE(W, vec3(0., 1., 0.)); col = mix(col, white, foam * .45); col += uWin * .05;
+        float foam = smoothstep(.05, .9, c.g); vec3 white = lampC * .75 + vec3(.10) * uAmb + uLed * .10 + winE(W, vec3(0., 1., 0.)); col = mix(col, white, foam * .45); col += uWin * .05;
         float edge = smoothstep(.0846, .0828, r); col = mix(col * .55 + lampC * .06, col, edge);
-        float wd = distance(W, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); col = mix(col, vec3(.40, .39, .38) * (lampC * max(dot(N, toL), 0.) + vec3(.07) * uAmbLevel), mode.x);
+        float wd = distance(W, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); col = mix(col, vec3(.40, .39, .38) * (lampC * max(dot(N, toL), 0.) + vec3(.24) * uAmb), mode.x);
         vec2 gr = abs(fract(l / ${(cell * 2).toFixed(6)}) - .5) / fwidth(l / ${(cell * 2).toFixed(6)}); float ln = 1. - min(min(gr.x, gr.y), 1.); col = mix(col, vec3(.02) + vec3(1., .70, .43) * ln * (.22 + abs(c.r) * 260.), mode.y);
         gl_FragColor = vec4(col, 1.);
       }`,

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=26">
+<link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
 
@@ -83,7 +83,7 @@
   <div class="hero__bg">
     <picture>
       <source media="(max-aspect-ratio:82/100)" srcset="assets/workstation/crispy_workstation_poster_mobile.webp">
-      <img src="assets/workstation/crispy_workstation_poster.webp" alt="Artist's desk at night: a CRT monitor showing projects, a small running fountain, a warm desk lamp, a drawing tablet and a business card, with a thunderstorm over the city behind the window" class="hero__img" fetchpriority="high">
+      <img src="assets/workstation/crispy_workstation_poster.webp" alt="Artist's desk on a rainy day: a CRT monitor showing projects, a small running fountain, a warm desk lamp, a drawing tablet and a business card; behind the wet window, mountains with dark conifers and low cloud" class="hero__img" fetchpriority="high">
     </picture>
     <canvas class="hero__gl" aria-hidden="true"></canvas>
     <div class="hero__veil"></div>
@@ -142,12 +142,19 @@
       <button class="desk__txt" data-desk="card_flip">Turn it over</button>
       <button class="desk__case btn btn--sm" data-desk="contact"><span>Start a project</span></button>
     </div>
+    <div class="desk__bar glass" data-for="window" role="group" aria-label="Weather outside">
+      <button class="desk__txt" data-desk="outside_day" data-value="day" aria-pressed="true">Rainy day</button>
+      <button class="desk__txt" data-desk="outside_night" data-value="night" aria-pressed="false">Night storm</button>
+      <button class="btn btn--sm" data-desk="weather">Gust of wind</button>
+    </div>
     <div class="desk__tools" role="group" aria-label="Desk controls">
+      <button data-desk="window">Look out of the window</button>
+      <button data-desk="outside_toggle">Change day and night</button>
       <button data-desk="monitor">Look at the monitor</button>
       <button data-desk="fountain">Look at the fountain</button>
       <button data-desk="tablet">Draw on the tablet</button>
       <button data-desk="card">Take the business card</button>
-      <button data-desk="lightning">Lightning</button>
+      <button data-desk="weather">Gust of wind</button>
       <button data-desk="project_previous">Previous project</button>
       <button data-desk="project_next">Next project</button>
       <button data-desk="project_open">Show this project in the feed</button>
@@ -158,6 +165,7 @@
       <button data-desk="material_wireframe" data-value="wire" aria-pressed="false">Wireframe</button>
     </div>
     <button class="desk__sound glass" data-desk="sound" aria-pressed="false" aria-label="Sound: rain, thunder, fountain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/><path class="off" d="m16 9.700 4.600 4.600M20.600 9.700 16 14.300"/></svg><span>Sound</span></button>
+    <button class="desk__sky glass" data-desk="outside_toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500Z"/><path class="sun" d="M7.500 17.500h9a3.500 3.500 0 0 0 .3-7 5 5 0 0 0-9.600-1A4 4 0 0 0 7.500 17.500ZM9 20.500l.5-1M13 20.500l.5-1"/></svg><span>Night storm</span></button>
     <button class="desk__reset" data-desk="reset" hidden>Tidy up the desk</button>
     <span class="desk__live" aria-live="polite"></span>
   </div>
@@ -517,8 +525,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
-<script src="js/data.js?v=26"></script>
-<script src="js/common.js?v=26"></script>
-<script src="js/main.js?v=26"></script>
+<script src="js/data.js?v=27"></script>
+<script src="js/common.js?v=27"></script>
+<script src="js/main.js?v=27"></script>
 </body>
 </html>
