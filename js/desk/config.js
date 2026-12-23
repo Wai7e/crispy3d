@@ -35,7 +35,7 @@ export const CAMERA = { yaw: 4.2, pitch: 1.9, ease: 3.2, focusMs: 1150, fountain
 
 // The storm outside. cityLight is what the window throws into the room between flashes; flash* scale the lightning.
 // rain: drops per second on the whole pane at a normal wind; runFrom: radius (m) a drop starts running at; shed: radius lost per metre; dry, fogBack, beadsBack: seconds
-export const STORM = { rain: 150, runFrom: .0037, shed: .0046, dry: 2.6, firstStrike: 5.5, every: [9, 18], sheet: [3, 7], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 7,
+export const STORM = { rain: 250, runFrom: .0025, shed: .0030, dry: .95, glint: 1.55, firstStrike: 5.5, every: [9, 18], sheet: [3, 7], flash: 1.5, bolt: 7, flashLight: .62, cityLight: [.0085, .0105, .0150], fogBack: 16, beadsBack: 7,
   zoom: 1.5, // the view is wider than a real window would show: more of the river fits beside the monitor. reach: see storm.setReach
   reach: { desktop: { x: [.42, .98], dir: [.24, .35, -.04, .15], from: [.295, -.02], to: [.262, .008] }, phone: { x: [-.12, .62], dir: [-.02, .20], from: [.09, .08], to: [.17, .075] } } };
 
@@ -62,9 +62,9 @@ export const PORTRAIT = {
 };
 
 export const QUALITY = {
-  high: { idleFps: 62, dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 896, shadow: 1536, taps: 12, mobileAssets: false, storm: { view: 1536, rain: 2600, res: 1400, drops: 760, streams: 6, beads: 620, tile: 2048 }, fountain: { count: 9000, res: 1408, blur: 13, passes: 2 } },
-  medium: { idleFps: 60, start: .85, dpr: 1.5, maxPixels: 2.0e6, msaa: 4, bloom: true, refract: 420, shadow: 1024, taps: 9, mobileAssets: false, storm: { view: 1024, rain: 1400, res: 1024, drops: 560, streams: 5, beads: 620, tile: 1024 }, fountain: { count: 5200, res: 768, blur: 8, passes: 2 } },
-  low: { idleFps: 31, start: .7, lite: true, dpr: 1.25, maxPixels: 1.0e6, msaa: 2, bloom: false, refract: 256, shadow: 768, taps: 6, mobileAssets: true, storm: { view: 640, rain: 520, res: 704, drops: 300, streams: 3, beads: 620, tile: 768 }, fountain: { count: 2600, res: 448, blur: 4, passes: 1 } },
+  high: { sharp: true, grain: true, idleFps: 62, dpr: 2, maxPixels: 3.9e6, msaa: 4, bloom: true, refract: 896, shadow: 1536, taps: 12, mobileAssets: false, storm: { view: 1536, rain: 2600, res: 1400, drops: 1100, streams: 10, beads: 1500, spray: 17000, tile: 2048 }, fountain: { count: 9000, res: 1408, blur: 13, passes: 2 } },
+  medium: { grain: true, idleFps: 60, start: .85, dpr: 1.5, maxPixels: 2.0e6, msaa: 4, bloom: true, refract: 420, shadow: 1024, taps: 9, mobileAssets: false, storm: { view: 1024, rain: 1400, res: 1024, drops: 760, streams: 8, beads: 1500, spray: 17000, tile: 1024 }, fountain: { count: 5200, res: 768, blur: 8, passes: 2 } },
+  low: { idleFps: 31, start: .7, lite: true, dpr: 1.25, maxPixels: 1.0e6, msaa: 2, bloom: false, refract: 256, shadow: 768, taps: 6, mobileAssets: true, storm: { view: 640, rain: 520, res: 704, drops: 380, streams: 5, beads: 1200, spray: 11000, tile: 768 }, fountain: { count: 2600, res: 448, blur: 4, passes: 1 } },
 };
 
 export const HINTS = {

@@ -5,7 +5,8 @@
 import * as T from '../vendor/three.bundle.min.js';
 import { GLSL } from './lighting.js';
 
-export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 12, dial = false, enamel = 1, shade = 1 } = {}) {
+/* grain: [slope, tile in metres, roughness variation, tone variation] of the moulded surface · bump: depth in metres that the dark parts of the colour map are sunk by */
+export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 12, dial = false, enamel = 1, shade = 1, detail = null, grain = null, bump = 0 } = {}) {
   const m = new T.MeshStandardMaterial({
     map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, roughnessMap: src.roughnessMap || null, metalnessMap: src.metalnessMap || null,
     roughness: src.roughnessMap ? 1 : (src.roughness ?? 1), emissiveMap: src.emissiveMap || null, emissive: src.emissiveMap ? new T.Color(...(src.emissive || [1, 1, 1])) : 0x000000, metalness: src.metalnessMap ? 1 : (src.metalness ?? 0), normalMap: src.normalMap || null, envMap: light.pmrem, envMapIntensity: 1,
@@ -14,20 +15,21 @@ export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 1
   const baked = kind === 'static' || kind === 'desk' || kind === 'wall';
   if (kind === 'dynamic' && src.aoMap) { m.aoMap = src.aoMap; }
   if (kind === 'desk') m.normalScale.set(.8, .8); if (kind === 'wall') m.normalScale.set(1.15, 1.15);
-  const own = { uLM: { value: lm || null }, uLMw: { value: lmW || null }, uLMS: { value: new T.Vector3(...(lmScale || [1, 1, 1])) }, uDeskBuf: { value: desk ? desk.texture : null }, uDeskRect: { value: desk ? desk.rect : new T.Vector4() }, uHover: { value: 0 }, uEnamel: { value: enamel }, uShade: { value: shade } };
+  const own = { uLM: { value: lm || null }, uLMw: { value: lmW || null }, uLMS: { value: new T.Vector3(...(lmScale || [1, 1, 1])) }, uDeskBuf: { value: desk ? desk.texture : null }, uDeskRect: { value: desk ? desk.rect : new T.Vector4() }, uHover: { value: 0 }, uEnamel: { value: enamel }, uShade: { value: shade }, uDet: { value: detail }, uGr: { value: new T.Vector4(...(grain || [0, 1, 0, 0])) }, uBump: { value: bump } };
+  if (!detail) grain = null, bump = 0; const relief = grain || bump || kind === 'desk';
   m.userData.own = own;
-  m.customProgramCacheKey = () => kind + taps + dial;
+  m.customProgramCacheKey = () => kind + taps + dial + !!grain + !!bump;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, light.U, own);
-    const def = `#define TAPS ${taps}\n#define K_${kind.toUpperCase()}\n${baked ? '#define BAKED\n' : ''}${dial ? '#define DIAL\n' : ''}`;
+    const def = `#define TAPS ${taps}\n#define K_${kind.toUpperCase()}\n${baked ? '#define BAKED\n' : ''}${dial ? '#define DIAL\n' : ''}${grain ? '#define GRAIN\n' : ''}${bump ? '#define BUMP\n' : ''}${relief && baked ? '#define RELIEF\n' : ''}`;
     const lmUv = kind === 'static' ? 'uv' : 'uv1';
     s.vertexShader = def + s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vO;\n#ifdef BAKED\n${kind === 'static' ? '' : 'attribute vec2 uv1;'} varying vec2 vLM;\n#endif`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vO;\n#ifdef BAKED\n${kind === 'static' ? '' : 'attribute vec2 uv1;'} varying vec2 vLM;\n#endif\n#ifdef GRAIN\nvarying vec3 vON; varying mat3 vNM;\n#endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vO = position;`)
+        vO = position;\n#ifdef GRAIN\nvON = normal; vNM = normalMatrix;\n#endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;\n#ifdef BAKED\nvLM = ${lmUv};\n#endif`);
     s.fragmentShader = def + s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vW; varying vec3 vO; uniform vec3 uLMS; uniform float uHover, uEnamel, uShade; uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo;\n#ifdef BAKED\nvarying vec2 vLM; uniform sampler2D uLM, uLMw;\n#endif\n#ifdef K_DESK\nuniform sampler2D uDeskBuf; uniform vec4 uDeskRect;\n#endif`)
+      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vW; varying vec3 vO; uniform vec3 uLMS; uniform float uHover, uEnamel, uShade; uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo;\n#ifdef BAKED\nvarying vec2 vLM; uniform sampler2D uLM, uLMw;\n#endif\n#ifdef K_DESK\nuniform sampler2D uDeskBuf; uniform vec4 uDeskRect;\n#endif\n#ifdef GRAIN\nvarying vec3 vON; varying mat3 vNM; uniform sampler2D uDet; uniform vec4 uGr;\n#endif\n#ifdef BUMP\nuniform float uBump;\n#endif`)
       // Render / Clay / Wireframe sweep across the desk as a sphere; x = clay amount, y = wire amount
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         float wd = distance(vW, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); float plain = max(mode.x, mode.y);
@@ -42,6 +44,23 @@ export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 1
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, clayC, mode.x), vec3(.022, .021, .021), mode.y);
         roughnessFactor = mix(roughnessFactor, mix(.62, .5, mode.y), plain); metalnessFactor *= 1. - plain;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1. - plain * .6; totalEmissiveRadiance += vec3(1., .62, .32) * seam * 1.3;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef BUMP
+        { vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+          if (dot(ux, ux) + dot(uy, uy) < 4e-5) {                                              // not across the border of an atlas island
+            const vec3 lw = vec3(.3, .6, .1); float h0 = sqrt(dot(texture2D(map, vMapUv).rgb, lw)), hx = sqrt(dot(texture2D(map, vMapUv + ux).rgb, lw)), hy = sqrt(dot(texture2D(map, vMapUv + uy).rgb, lw));
+            vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 gr = sign(det) * ((hx - h0) * r1 + (hy - h0) * r2) * uBump * (1. - plain);
+            normal = normalize(max(abs(det), 1e-12) * normal - gr);
+          } }
+        #endif
+        #ifdef GRAIN
+        { vec3 gq = vO / uGr.y, gx = dFdx(gq), gy = dFdy(gq), ga = abs(vON), gs; vec4 gd;                              // the axis the surface faces most picks the projection
+          if (ga.x > ga.y && ga.x > ga.z) { gd = textureGrad(uDet, gq.yz, gx.yz, gy.yz); gs = vec3(0., gd.xy); }
+          else if (ga.y > ga.z) { gd = textureGrad(uDet, gq.xz, gx.xz, gy.xz); gs = vec3(gd.x, 0., gd.y); }
+          else { gd = textureGrad(uDet, gq.xy, gx.xy, gy.xy); gs = vec3(gd.xy, 0.); }
+          float gk = smoothstep(.24, .37, roughnessFactor) * (1. - .6 * plain); vec3 on = normalize(vON); gs -= on * dot(gs, on);      // polished parts stay polished
+          normal = normalize(normal - vNM * gs * uGr.x * gk); roughnessFactor = clamp(roughnessFactor + (gd.z - .5) * uGr.z * gk, .05, 1.); diffuseColor.rgb *= 1. + (gd.z - .5) * uGr.w * gk; }
+        #endif`)
       // three's own AO would dim the lamp too; it is applied by hand below
       .replace('#include <aomap_fragment>', `
         vec3 wN = transformDirectionByInverseViewMatrix(normal, viewMatrix), wV = normalize(cameraPosition - vW);
@@ -65,6 +84,10 @@ export function litMaterial(kind, src, light, { lm, lmW, lmScale, desk, taps = 1
           #endif
           #ifdef K_WALL
             vec3 fN = normalize(cross(dFdx(vW), dFdy(vW))); float rl = clamp(max(dot(wN, toL), 0.) / max(abs(dot(fN, toL)), .06), 0., 2.6); L.g *= mix(1., rl, .85); L.r *= mix(1., clamp(wN.y * 1.2 + 1., .5, 1.6), .7);      // trowel relief in the raking light
+          #endif
+          #if defined(RELIEF) && !defined(K_WALL)
+            // the light map knows nothing of the fine relief: tilt the lamp and the soft light by hand
+            vec3 fN = transformDirectionByInverseViewMatrix(nonPerturbedNormal, viewMatrix); L.g *= clamp((dot(wN, toL) + .14) / (max(dot(fN, toL), 0.) + .14), .3, 2.1); L.r *= clamp(1. + (wN.y - fN.y) * .9 + (wN.z - fN.z) * .5, .5, 1.6);
           #endif
           float cl = eL * nl * .285;
           visL = clamp((L.g - .08 * eB) / max(cl, .02), 0., 1.) * shD;

@@ -338,6 +338,11 @@
   "aspect": "4:3",
   "uv": "TEXCOORD_0 covers 0-1, origin top-left"
  },
+ "sharp_set": {
+  "files": "textures/hi_<map>.avif",
+  "size": "4096 (desk colour 8192)",
+  "note": "Same maps at full bake resolution, same UVs. The website swaps them in after start on strong graphics cards only."
+ },
  "lightmaps": {
   "encoding": "value = (texel/255)^2 * scale[channel]; value is outgoing radiance divided by albedo (irradiance / pi)",
   "channels": {
@@ -346,7 +351,7 @@
    "B": "monitor glow for a uniform screen of radiance 1, tint with the average screen colour"
   },
   "scales": {
-   "win": 0.5954771041870117,
+   "win": 0.5855899453163147,
    "lmS": [
     1.6,
     4.0,
@@ -357,7 +362,7 @@
     4.0,
     0.12
    ],
-   "decal_glow": 0.3228575438261032
+   "decal_glow": 0.32279098480939866
   },
   "lightning": {
    "static": "textures/lmS_w.jpg",

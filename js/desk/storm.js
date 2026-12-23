@@ -4,8 +4,9 @@
                they are put together in one HDR texture: driving clouds, waves with the lights of the town in them, trees bending
                in the gusts, lightning, and rain that is really there: thousands of drops in depth, lit by the lamp and the flashes.
                Everything that shows the outdoors (pane, drops, mirrors, fountain) looks this texture up by direction.
-   2. GLASS    drops hit the pane, wobble, grow by merging, run and leave wet tracks; water keeps streaming from the top edge
-               and a thin moving film bends the whole view. Breath on the inside can be wiped with the cursor.
+   2. GLASS    stays clear: the view behind it is not bent. On it sit three sizes of water: a fine spray that only glints, still
+               droplets, and drops that hit, merge, run and wipe a lane through the spray, leaving a string of beads. Now and then a thin
+               broken rivulet comes down from the top edge. Breath on the inside can be wiped with the cursor.
    One gust drives it all: rain slant, trees, waves, how much water hits the glass.
    ============================================================ */
 import * as T from '../vendor/three.bundle.min.js';
@@ -102,8 +103,12 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   /* ---------- 2. glass ---------- */
   const rect = { value: new T.Vector4(X0, Y0, W, H) };
   const SHAPE = 'float a = atan(p.y, p.x), tear = clamp(st - 1., 0., 1.); vec2 q = p; q.x /= mix(1., mix(1.05, .62, smoothstep(-.4, 1., p.y)), tear); float w = 1. + .06 * sin(a * 2. + s * 40.) + .045 * sin(a * 3. + s * 91.) + .02 * sin(a * 5. + s * 17.), d = dot(q, q) / (w * w);';
+  const GLINT = `vec3 glow(vec2 t, vec3 w, vec3 toL, float dL){ vec3 a = outside(vec2(t.x, .16), 6., 0.), b = outside(vec2(t.x, -.03), 5.6, 0.); return (a * 1.7 + min(b, 1.2) * .85 + vec3(.017, .020, .026)) * ${STORM.glint.toFixed(2)} + uLampCol * uLamp * .0065 / (dL * dL + .10); }`;
+  const SOFT = `vec3 soft(vec2 t, float lod){ vec2 k = vec2(${OUT.w.toFixed(3)}, ${OUT.h.toFixed(3)}) / uOutM.x; float l = max(lod + uOutL, 0.); vec2 sz = vec2(textureSize(uOut, 0)) / exp2(l), px = k / sz; vec2 c = (t + (uOutM.yz - vec2(${OUT.x.toFixed(3)}, ${OUT.y.toFixed(3)})) / uOutM.x) / px - .5, f = fract(c), f2 = f * f, f3 = f2 * f;
+    vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, o0 = (w1 / a - 1. - f) * px, o1 = (w3 / b + 1. - f) * px;
+    return (outside(t + vec2(o0.x, o0.y), lod, 0.) * a.x + outside(t + vec2(o1.x, o0.y), lod, 0.) * b.x) * a.y + (outside(t + vec2(o0.x, o1.y), lod, 0.) * a.x + outside(t + vec2(o1.x, o1.y), lod, 0.) * b.x) * b.y; }`;
   const beadMat = new T.ShaderMaterial({
-    uniforms: { rect: { value: new T.Vector4(0, 0, TILE, TILE) }, rmax: { value: .0042 } },
+    uniforms: { rect: { value: new T.Vector4(0, 0, TILE, TILE) }, rmax: { value: .0019 } },
     vertexShader: 'attribute vec4 iA; attribute float iB; uniform vec4 rect; varying vec2 p; varying float s, r, st; void main(){ p = position.xy * 1.15; s = iB; r = iA.z; st = iA.w; vec2 q = iA.xy + vec2(p.x, p.y * iA.w) * iA.z; gl_Position = vec4((q - rect.xy) / rect.zw * 2. - 1., 0., 1.); }',
     fragmentShader: `varying vec2 p; varying float s, r, st; uniform float rmax; void main(){ ${SHAPE} if (d > 1.) discard; vec2 n = q / w * (.30 + .70 * d); gl_FragDepth = 1. - clamp(sqrt(1. - d) * r / rmax, 0., 1.) * .98; gl_FragColor = vec4(n * .5 + .5, s, 1.); }`,
   });
@@ -113,14 +118,18 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
     vertexShader: `attribute vec4 iA; attribute float iB; varying vec2 p; varying float s, st; varying vec3 vW; void main(){ p = position.xy * 1.2; s = iB; st = iA.w; vW = vec3(iA.xy + vec2(p.x, p.y * iA.w) * iA.z, ${GZ.toFixed(4)}); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
     fragmentShader: `${GLSL}
       varying vec2 p; varying float s, st; varying vec3 vW; uniform vec4 uWave; uniform vec2 uModeFrom, uModeTo;
+      ${GLINT}
       void main(){
         ${SHAPE} float e = fwidth(d), al = smoothstep(1. + e * .5, 1. - e, d); if (al < .01) discard;
-        vec2 n = q / w * (.34 + .66 * d); vec3 V = normalize(vW - cameraPosition); vec2 t = V.xy / max(-V.z, .05), tt = t - n * vec2(.30, .24); float ln = min(dot(n, n), 1.), lod = log2(max(length(vec2(dFdx(p.x), dFdy(p.x))) * 300., 1.5));
-        vec3 col = min(outside(tt, min(lod, 5.5), 0.), 2.2) * mix(1.12, .42, smoothstep(.45, 1., ln)) + outside(t + vec2(0., .06), 5.5, 0.) * .10;
-        vec3 toL = uLampPos - vW; float dL = length(toL); toL /= dL; vec3 N3 = normalize(vec3(n * .9, .55)); float k = 1. / (dL * dL + .05);
-        col += uLampCol * uLamp * (pow(max(dot(N3, normalize(toL - V)), 0.), 180.) * 1.3 + .008) * k; col += uWin * .07 * smoothstep(.2, 1., n.y);
+        float rr = sqrt(d); vec2 n = q / w * (.30 + .70 * d); vec3 V = normalize(vW - cameraPosition); vec2 t = V.xy / max(-V.z, .05), tt = t - n * vec2(.40, .30); float lod = log2(max(length(vec2(dFdx(p.x), dFdy(p.x))) * 380., 1.5));
+        vec3 toL = uLampPos - vW; float dL = length(toL); toL /= dL; vec3 g = glow(t, vW, toL, dL);
+        // the world upside down: dark river on top, sky along the lower rim, a dark line where the surface turns away
+        vec3 col = min(outside(tt, min(lod, 5.5), 0.), 1.6) * mix(1.02, mix(.50, .92, smoothstep(.10, .55, e)), smoothstep(.62, 1., rr));
+        vec2 u = q / max(rr, .001) / w; float arc = smoothstep(.50, .74, rr) * smoothstep(1.02, .84, rr) * smoothstep(.25, .85, -u.y + .16 * sin(s * 40.)); col += g * arc * 2.6;
+        vec2 a1 = q - vec2(-.34 + .12 * s, .40), a2 = q - vec2(.30, .46 - .1 * s); col += g * (exp(-dot(a1, a1) * 60.) * 1.9 + exp(-dot(a2, a2) * 90.) * 1.2);
+        vec3 N3 = normalize(vec3(n * .9, .55)); col += uLampCol * uLamp * pow(max(dot(N3, normalize(toL - V)), 0.), 220.) * .9 / (dL * dL + .05);
         float wd = distance(vW, uWave.xyz) - uWave.w; vec2 mode = mix(uModeTo, uModeFrom, smoothstep(-.012, .012, wd)); col = mix(col, vec3(.10) * (.4 + .6 * N3.z) + uWin * .12, mode.x); col = mix(col, vec3(1., .70, .43) * smoothstep(.55, .95, d) * .5, mode.y);
-        gl_FragColor = vec4(col, al * .97);
+        gl_FragColor = vec4(col, al * mix(.55, .92, smoothstep(.35, .8, rr)));
       }`,
   });
   const drops = new T.Mesh(mk(N), lens); drops.frustumCulled = false; drops.renderOrder = 1; drops.name = 'Window_Drops';
@@ -131,6 +140,9 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
   const full = m => { const o = new T.Mesh(new T.PlaneGeometry(2, 2), m); o.frustumCulled = false; return o; }, kGrow = { value: new T.Vector2(1, 1) }, kDry = { value: 1 };
   const grow = full(pass('uniform vec2 k; void main(){ gl_FragColor = vec4(k, 0., 1.); }', T.OneMinusSrcColorFactor, T.OneFactor, { u: { k: kGrow } })), dry = full(pass('uniform float k; void main(){ gl_FragColor = vec4(k); }', SRC_COLOR, T.ZeroFactor, { u: { k: kDry } }));
   const WN = 96, DISC = 'attribute vec4 iA; attribute float iB; uniform vec4 rect; varying vec2 p; varying float s, k; void main(){ p = position.xy; s = iB; k = iA.w; vec2 q = iA.xy + p * iA.z; gl_Position = vec4((q - rect.xy) / rect.zw * 2. - 1., 0., 1.); }', wipeGeo = mk(WN);
+  /* fine spray: too small to show a picture of anything, so the tile holds what is left of it: R the light it catches, G how much it veils, B when it appears */
+  const rtSpray = new T.WebGLRenderTarget(Q.tile >> 1, Q.tile >> 1, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }), SPRAY = .21;
+  const sprayMat = pass('varying vec2 p; varying float s, k; void main(){ float d = dot(p, p); if (d > 1.) discard; float r = sqrt(d), a = smoothstep(.35, .7, r) * smoothstep(1., .8, r) * smoothstep(-.1, .8, -p.y / max(r, .01)); vec2 o = p - vec2(-.2, .42); gl_FragColor = vec4((a + .8 * exp(-dot(o, o) * 14.)) * k, smoothstep(1., .7, r), s, 1.); }', T.OneMinusSrcAlphaFactor, T.OneFactor, { u: { rect: { value: new T.Vector4(0, 0, SPRAY, SPRAY) } }, v: DISC });
   const disc = m => { const o = new T.Mesh(wipeGeo, m); o.frustumCulled = false; return o; };
   const wipe = disc(pass('varying vec2 p; varying float s, k; void main(){ float d = dot(p, p); if (d > 1.) discard; float a = smoothstep(1., s > .5 ? .25 : .55, d) * k; gl_FragColor = s > .5 ? vec4(a, a, 0., 1.) : vec4(a * .35, a, 0., 1.); }', T.OneMinusSrcColorFactor, T.ZeroFactor, { u: { rect }, v: DISC }));
   const wipeT = disc(pass('varying vec2 p; varying float s, k; void main(){ float d = dot(p, p); if (d > 1. || s < .5) discard; gl_FragColor = vec4(smoothstep(1., .3, d) * k); }', T.OneMinusSrcColorFactor, T.ZeroFactor, { u: { rect }, v: DISC }));
@@ -142,42 +154,46 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
 
   keep(() => {                                                                        // still droplets, drawn once into a tile
     const M = Q.beads, g = mk(M * 2), A = g.attributes.iA.array, B = g.attributes.iB.array; let n = 0;
-    for (let i = 0; i < M; i++) { const r = .0010 + .0028 * Math.pow(rnd(), 3.4), x = rnd() * TILE, y = rnd() * TILE, s = rnd(), put = (a, b) => { if (n < M * 2) { A.set([a, b, r, 1 + rnd() * .16], n * 4); B[n++] = s; } }; put(x, y); if (x < r * 1.3) put(x + TILE, y); if (x > TILE - r * 1.3) put(x - TILE, y); if (y < r * 1.3) put(x, y + TILE); if (y > TILE - r * 1.3) put(x, y - TILE); }
-    g.instanceCount = n; draw(new T.Mesh(g, beadMat), rtBeads, [NEUTRAL, 0]); g.dispose(); draw(grow, rtFog, [NEUTRAL, 1]); renderer.setRenderTarget(rtTrail); renderer.setClearColor(BLACK, 0); renderer.clear();
+    for (let i = 0; i < M; i++) { const r = .00055 + .0013 * Math.pow(rnd(), 3.2), x = rnd() * TILE, y = rnd() * TILE, s = rnd(), put = (a, b) => { if (n < M * 2) { A.set([a, b, r, 1 + rnd() * .16], n * 4); B[n++] = s; } }; put(x, y); if (x < r * 1.3) put(x + TILE, y); if (x > TILE - r * 1.3) put(x - TILE, y); if (y < r * 1.3) put(x, y + TILE); if (y > TILE - r * 1.3) put(x, y - TILE); }
+    g.instanceCount = n; draw(new T.Mesh(g, beadMat), rtBeads, [NEUTRAL, 0]); g.dispose();
+    const K = Q.spray, gs = mk(K * 2), As = gs.attributes.iA.array, Bs = gs.attributes.iB.array; n = 0;
+    for (let i = 0; i < K; i++) { const r = .00014 + .00040 * Math.pow(rnd(), 3.), x = rnd() * SPRAY, y = rnd() * SPRAY, s = rnd(), k = .35 + .65 * rnd(), put = (a, b) => { if (n < K * 2) { As.set([a, b, r, k], n * 4); Bs[n++] = s; } }; put(x, y); if (x < r) put(x + SPRAY, y); if (x > SPRAY - r) put(x - SPRAY, y); if (y < r) put(x, y + SPRAY); if (y > SPRAY - r) put(x, y - SPRAY); }
+    gs.instanceCount = n; const ms = new T.Mesh(gs, sprayMat); ms.frustumCulled = false; draw(ms, rtSpray, [BLACK, 0]); gs.dispose(); sprayMat.dispose(); draw(grow, rtFog, [NEUTRAL, 1]); renderer.setRenderTarget(rtTrail); renderer.setClearColor(BLACK, 0); renderer.clear();
   });
 
   /* ---- water on the pane */
   const D = [], ST = [], stamps = []; let seg = 0, spawn = 0, gust = .6, gustT = .8, gustLeft = 2, clock = 0, growT = 0, dryT = 0, hotA = .34, hotB = .98; const RC = STORM.runFrom, scaleN = N / 900;
   const add = (x, y, r, v = 0) => {
-    if (D.length >= N) { let k = 0; for (let i = 0; i < 7; i++) { const j = rnd() * D.length | 0; if (D[j].r < D[k].r) k = j; } if (D[k].r > r) return null; D[k] = D[D.length - 1]; D.pop(); }
+    if (D.length >= N) { let k = -1; for (let i = 0; i < 9; i++) { const j = rnd() * D.length | 0; if (D[j].r <= RC && (k < 0 || D[j].t > D[k].t)) k = j; } if (k < 0) return null; D[k] = D[D.length - 1]; D.pop(); }      // the oldest one has dried by now
     const d = { x, y, r, v, s: rnd(), t: v ? 1 : 0, hold: rnd(), goal: 0, lean: 0, trail: 0, wob: rnd() * 6, px: x, py: y }; D.push(d); return d;
   };
   /** one streak of water in the track map: from, to, radius, height 0..1 */
   const stamp = (x0, y0, x1, y1, r, h) => { if (seg >= SN) return; segGeo.attributes.iA.array.set([x0, y0, x1, y1], seg * 4); segGeo.attributes.iB.array[seg++] = Math.round(r * 1e5) + clamp(h, .02, .97); };
   const someX = () => (rnd() < .68 ? hotA + rnd() * (hotB - hotA) : X0 + rnd() * W);
   function hit() {                                                                    // a raindrop meets the glass
-    const x = someX(), y = Y0 + .02 + rnd() * H, r = .0014 + .0044 * Math.pow(rnd(), 2.4);
-    for (const e of D) { const dx = e.x - x, dy = e.y - y, m = e.r + r * .8; if (dx * dx + dy * dy < m * m) { e.r = Math.min(.0085, Math.cbrt(e.r ** 3 + r ** 3)); if (e.t > .3) e.t = .06; return; } }
-    add(x, y, r); if (r > .0032) for (let i = 2 + (rnd() * 4 | 0); i--;) { const a = rnd() * 6.28, k = r * (1.6 + rnd() * 1.8); add(x + Math.cos(a) * k, y + Math.sin(a) * k, r * (.14 + rnd() * .16)); }
+    const x = someX(), y = Y0 + .02 + rnd() * H, r = .0007 + .0025 * Math.pow(rnd(), 2.5);
+    for (const e of D) { const dx = e.x - x, dy = e.y - y, m = e.r + r * .8; if (dx * dx + dy * dy < m * m) { e.r = Math.min(.0046, Math.cbrt(e.r ** 3 + r ** 3)); if (e.t > .3) e.t = .06; return; } }
+    add(x, y, r); if (r > .0021) for (let i = 2 + (rnd() * 4 | 0); i--;) { const a = rnd() * 6.28, k = r * (1.6 + rnd() * 1.8); add(x + Math.cos(a) * k, y + Math.sin(a) * k, r * (.14 + rnd() * .16)); }
   }
-  const meander = (s, y) => s.x + .008 * Math.sin(y * 5 + s.p) + .0045 * Math.sin(y * 17 + s.p * 3) + .0022 * Math.sin(y * 41 + s.p * 7) + .0012 * Math.sin(y * 97 + s.p * 5) + .0025 * Math.sin(clock * .4 + y * 4 + s.p);
-  function newStream(s = {}) { return Object.assign(s, { x: someX(), p: rnd() * 60, r: .0013 + rnd() * .0015, top: Y0 + H + .01, y: Y0 + H, end: 0, v: .35 + rnd() * .4, life: 5 + rnd() * 9, wait: rnd() * 5 }); }
+  const meander = (s, y) => s.x + .020 * Math.sin(y * 4.1 + s.p) + .012 * Math.sin(y * 13 + s.p * 3) + .0068 * Math.sin(y * 31 + s.p * 7) * Math.sin(y * 9 + s.p) + .0030 * Math.sin(y * 83 + s.p * 5) * Math.sin(y * 23 + s.p * 2);
+  function newStream(s = {}) { return Object.assign(s, { x: someX(), p: rnd() * 60, r: .0008 + rnd() * .0007, top: Y0 + H + .01, y: Y0 + H, tail: .10 + rnd() * .30, v: .30 + rnd() * .5, go: 0, beads: 0, wait: .4 + rnd() * 5 }); }
   for (let i = 0; i < Q.streams; i++) ST.push(newStream());
   function simulate(dt) {
     clock += dt; gustLeft -= dt; if (gustLeft < 0) { gustLeft = 1.6 + rnd() * 4.5; gustT = .25 + rnd() * rnd() * 1.1; } gust = damp(gust, gustT, 1.3, dt);
     const w = S.uWind.value; w.x = gust; w.y += dt * (.0035 + .0040 * gust); w.z += dt * (1.4 + 6.2 * gust); S.uFall.value += dt * 9; if (S.uFall.value > 5000) { S.uFall.value = 0; w.z = 0; }
     spawn += dt * STORM.rain * scaleN * (.45 + 1.1 * gust); while (spawn > 1) { spawn--; hit(); }
-    for (const s of ST) {                                                             // water that never stops: thin streams from the top edge, pulsing on their way down
-      if (s.wait > 0) { s.wait -= dt; continue; } s.y -= s.v * dt * (.7 + .5 * Math.sin(clock * 2 + s.p)); s.life -= dt; if (s.life < 0) s.top -= .55 * dt; const lo = Math.max(s.y, Y0 - .02), st = q.lite ? .050 : .026; if (s.top < lo) { newStream(s); continue; }
-      for (let y = s.top; y > lo; y -= st) { const y1 = Math.max(y - st, lo), pulse = .5 + .5 * Math.sin(y * 21 + clock * 7 + s.p) * Math.sin(y * 8.3 + clock * 3.1); stamp(meander(s, y), y, meander(s, y1), y1, s.r * (.62 + .55 * pulse), .42 + .5 * pulse); }
+    for (const s of ST) {                                                             // a thin rivulet: runs in fits and starts, its tail tears into beads
+      if (s.wait > 0) { s.wait -= dt * (.5 + gust); continue; } s.go -= dt; if (s.go < 0) { s.go = .08 + rnd() * .5; s.now = rnd() < .28 ? .06 : s.v * (.6 + rnd() * .9); }
+      const y1 = s.y - s.now * dt, x0 = meander(s, s.y), x1 = meander(s, y1); const f = .5 + .5 * Math.sin(y1 * 47 + s.p) * Math.sin(y1 * 19 + s.p * 4); stamp(x0, s.y, x1, y1, s.r * (.45 + .85 * f), .30 + .62 * f); if (stamps.length < WN - 14) stamps.push([x1, y1, s.r * 3.4, .9, 0]);
+      s.beads += s.y - y1; if (s.beads > .012) { s.beads = -.03 * rnd() * rnd(); add(x1 + (rnd() - .5) * s.r, y1 + .012, .0005 + .0008 * rnd() * rnd(), 1e-6); } s.y = y1; if (s.y < Y0 - .02) newStream(s);
     }
     for (let i = D.length - 1; i >= 0; i--) {
       const d = D[i]; if (!d) continue; d.t += dt; if (d.r <= RC) { d.v = 0; continue; }
-      d.hold -= dt; if (d.hold < 0) { d.hold = .12 + rnd() * .7; d.lean = (rnd() - .5) * .34 * rnd(); d.goal = rnd() < .20 ? .02 : (d.r - RC) * 85 + .07 + rnd() * .15; }              // heavy enough to run: stick, slip, stick
-      d.v = damp(d.v, d.goal || .05, 6, dt); const s = d.v * dt; d.y -= s; d.x += (d.lean + Math.sin(d.y * 41 + d.wob) * .07 + Math.sin(d.y * 103 + d.wob * 3) * .07 + (gust - .5) * .12) * s; d.trail += s; d.r -= s * STORM.shed;
-      const ny = d.y + d.r * .4; if (d.py - ny > .0025) { stamp(d.px, d.py, d.x, ny, d.r * .60, .80); if (stamps.length < WN - 14) stamps.push([d.x, ny, d.r * 1.15, 1, 0]); d.px = d.x; d.py = ny; }
-      if (d.trail > d.r * (2.2 + 5 * d.s)) { d.trail = -d.r * 9 * rnd() * rnd(); if (rnd() < .6) add(d.x + (rnd() - .5) * d.r * .9, d.y + d.r * 2, d.r * (.12 + .30 * rnd() * rnd()), 1e-6); }
-      for (let j = D.length - 1; j >= 0; j--) { const e = D[j]; if (e === d) continue; const dx = e.x - d.x, dy = e.y - d.y, m = d.r + e.r * .75; if (dx * dx + dy * dy * .7 < m * m && e.r <= d.r && dy < d.r) { d.r = Math.min(.0088, Math.cbrt(d.r ** 3 + e.r ** 3)); D.splice(j, 1); if (j < i) i--; } }
+      d.hold -= dt; if (d.hold < 0) { d.hold = .12 + rnd() * .7; d.lean = (rnd() - .5) * .34 * rnd(); d.goal = rnd() < .20 ? .02 : (d.r - RC) * 150 + .06 + rnd() * .16; }              // heavy enough to run: stick, slip, stick
+      d.v = damp(d.v, d.goal || .05, 6, dt); const s = d.v * dt; d.y -= s; d.x += (d.lean + Math.sin(d.y * 41 + d.wob) * .16 + Math.sin(d.y * 103 + d.wob * 3) * .20 * Math.sin(d.y * 17 + d.wob) + (gust - .5) * .14) * s; d.trail += s; d.r -= s * STORM.shed;
+      const ny = d.y + d.r * .4; if (d.py - ny > .0025) { stamp(d.px, d.py, d.x, ny, d.r * (.34 + .22 * Math.sin(d.y * 60 + d.wob)), .56); if (stamps.length < WN - 14) stamps.push([d.x, ny, d.r * 1.5, 1, 0]); d.px = d.x; d.py = ny; }
+      if (d.trail > d.r * (1.8 + 2.5 * d.s)) { d.trail = -d.r * 6 * rnd() * rnd(); if (rnd() < .8) add(d.x + (rnd() - .5) * d.r * .7, d.y + d.r * 2, d.r * (.16 + .30 * rnd() * rnd()), 1e-6); }
+      for (let j = D.length - 1; j >= 0; j--) { const e = D[j]; if (e === d) continue; const dx = e.x - d.x, dy = e.y - d.y, m = d.r + e.r * .75; if (dx * dx + dy * dy * .7 < m * m && e.r <= d.r && dy < d.r) { d.r = Math.min(.0048, Math.cbrt(d.r ** 3 + e.r ** 3)); D.splice(j, 1); if (j < i) i--; } }
       if (d.y < Y0 - .012) { const k = D.indexOf(d); if (k >= 0) D.splice(k, 1); }
     }
   }
@@ -228,24 +244,29 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
 
   /* ---------- the pane ---------- */
   const material = new T.ShaderMaterial({
-    uniforms: { ...U, uFog: { value: rtFog.texture }, uTrail: { value: rtTrail.texture }, uBeads: { value: rtBeads.texture }, uNz: S.uNz, uWind: S.uWind, uRectG: rect, uTx: { value: new T.Vector2(1 / rtTrail.width, 1 / rtTrail.height) } }, defines: { TAPS: 4 }, side: T.DoubleSide,
+    uniforms: { ...U, uFog: { value: rtFog.texture }, uTrail: { value: rtTrail.texture }, uBeads: { value: rtBeads.texture }, uSpray: { value: rtSpray.texture }, uNz: S.uNz, uWind: S.uWind, uRectG: rect, uTx: { value: new T.Vector2(1 / rtTrail.width, 1 / rtTrail.height) } }, defines: { TAPS: 4 }, side: T.DoubleSide,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`${GLSL}
-      varying vec3 vW; uniform sampler2D uFog, uBeads, uTrail, uNz; uniform vec4 uRectG, uWave, uWind; uniform vec2 uModeFrom, uModeTo, uTx;
+      varying vec3 vW; uniform sampler2D uFog, uBeads, uSpray, uTrail, uNz; uniform vec4 uRectG, uWave, uWind; uniform vec2 uModeFrom, uModeTo, uTx; ${GLINT} ${SOFT}
       void main(){
         vec2 g = (vW.xy - uRectG.xy) / uRectG.zw; vec3 V = normalize(vW - cameraPosition); vec2 t = V.xy / max(-V.z, .05); float in_ = step(g.x, 1.);
         vec2 fw = mix(vec2(.8, 1.), texture2D(uFog, g).rg, in_);
-        // water sheeting down the outside: slow large swells and quick small ones, thicker in a gust
-        vec2 w1 = texture2D(uNz, vW.xy * vec2(3.4, 1.25) + vec2(uSt * .006, uSt * .115)).rg - .5, w2 = texture2D(uNz, vW.xy * vec2(8.5, 2.7) + vec2(.37, uSt * .29)).rg - .5; float sheet = smoothstep(.30, .80, texture2D(uNz, vW.xy * vec2(1.5, .42) + vec2(uSt * .012, uSt * .10)).b + (uWind.x - .6) * .30);
-        vec2 n = (w1 * vec2(1.1, .42) + w2 * vec2(.7, .30)) * (.030 + .17 * sheet * sheet) * mix(.35, 1., fw.g);
-        // tracks
-        float h = texture2D(uTrail, g).r * in_; vec2 dh = vec2(texture2D(uTrail, g + vec2(uTx.x, 0.)).r - texture2D(uTrail, g - vec2(uTx.x, 0.)).r, texture2D(uTrail, g + vec2(0., uTx.y)).r - texture2D(uTrail, g - vec2(0., uTx.y)).r) * in_; float mt = smoothstep(.04, .30, h); vec2 nt = -dh * 1.5; nt /= max(1., length(nt)); float en = length(nt);     // a thin clear film: flat in the middle, it only bends light at its edges, less and less as it dries
-        // still beads
-        vec4 b = texture2D(uBeads, (vW.xy - uRectG.xy) / ${TILE.toFixed(3)}, -.4); float bm = b.a * smoothstep(b.b - .10, b.b + .10, fw.g * 1.08 - .04) * (1. - mt); vec2 nb = (b.rg - .5) * 2.;
-        n = mix(n * (1. - .6 * mt) + nt * mix(.18, .62, smoothstep(.35, .85, h)), nb, bm); float m = bm, ln = dot(n, n), pm = length(vec2(dFdx(vW.x), dFdy(vW.x)));
-        vec2 tt = t - n * mix(vec2(.105, .085), vec2(.30, .24), m); float lod = log2(max(pm * 290. / .0016, 1.));
-        vec3 clear = outside(tt, mix(.3 + .9 * sheet, clamp(lod, .5, 5.5), m), 1.), col = min(clear, mix(20., 2.2, m)) * mix(1. - .34 * en * en * mt, mix(1.10, .45, smoothstep(.45, 1., ln)), m);
-        vec3 toL = uLampPos - vW; float dL = length(toL); toL /= dL; vec3 N3 = normalize(vec3((n + nt * .5 * (1. - bm)) * .9, .55)), hv = normalize(toL - V); col += (m + .16 * mt) * uLampCol * uLamp * pow(max(dot(N3, hv), 0.), 90.) * .40 / (dL * dL + .05);
+        // the glass itself is flat and clear: the view through it is only a little soft, never bent
+        float pm = length(vec2(dFdx(vW.x), dFdy(vW.x))), lod = log2(max(pm * 290. / .0016, 1.));
+        vec3 toL = uLampPos - vW; float dL = length(toL); toL /= dL; vec3 lit_ = glow(t, vW, toL, dL);
+        // tracks: a flat film with two bright edges that dries into nothing
+        float h = texture2D(uTrail, g).r * in_; vec2 dh = vec2(texture2D(uTrail, g + vec2(uTx.x, 0.)).r - texture2D(uTrail, g - vec2(uTx.x, 0.)).r, texture2D(uTrail, g + vec2(0., uTx.y)).r - texture2D(uTrail, g - vec2(0., uTx.y)).r) * in_; vec4 tz = texture2D(uNz, vW.xy * vec2(5.3, 7.1)), ty = texture2D(uNz, vW.yx * vec2(17., 9.) + .2); float brk = clamp(tz.b * .6 + ty.a * .7 - .15, 0., 1.), mt = smoothstep(.06 + .30 * brk, .22 + .38 * brk, h); vec2 nt = -dh * 1.6; nt /= max(1., length(nt)); float en = length(nt);
+        // spray and still droplets: lanes run through them, and they sit in drifts, not evenly
+        vec2 sp = vW.xy - uRectG.xy; float dr = texture2D(uNz, vW.xy * vec2(2.3, .62)).b * .65 + texture2D(uNz, vW.xy * vec2(6.1, 1.9) + .4).a * .35, dens = fw.g * smoothstep(.22, .74, dr + .10 * (uWind.x - .6)) * (1. - mt);
+        vec4 b = texture2D(uBeads, sp / ${TILE.toFixed(3)}, -.5); float bm = b.a * smoothstep(b.b - .10, b.b + .10, (.30 + .70 * dens) * fw.g * 1.05 - .04) * (1. - mt); vec2 nb = (b.rg - .5) * 2.; float ln = length(nb);
+        vec4 s1 = texture2D(uSpray, sp / ${SPRAY.toFixed(3)}, -.7), s2 = texture2D(uSpray, sp.yx / ${(SPRAY * 1.37).toFixed(4)} + .31, -.7); vec2 sw = smoothstep(vec2(-.12), vec2(.12), vec2(dens) * 1.12 - vec2(s1.b / max(s1.a, .02), s2.b / max(s2.a, .02)));
+        float spk = s1.r * sw.x + s2.r * sw.y * .8, veilS = (s1.g * sw.x + s2.g * sw.y) * (1. - bm);
+        vec2 tt = t - nt * en * mt * vec2(.055, .040) * (1. - bm) - nb * bm * vec2(.40, .30);
+        vec3 clear = bm > .5 ? outside(tt, clamp(lod, .5, 5.5), 0.) : soft(tt, 1.15), col = min(clear, mix(20., 1.6, bm)) * mix(1. - .30 * en * mt, mix(1.02, mix(.62, .90, smoothstep(.0005, .0015, pm)), smoothstep(.6, 1., ln)), bm);
+        col = mix(col, outside(t, 4.2, 0.) * .90 + lit_ * .16, min(veilS, 1.) * .55); col = mix(col, outside(t, 4.6, 0.) + lit_ * .10, dens * dens * .20);      // between the specks there is mist too fine to see
+        col += lit_ * (spk * (1. - bm) * 1.25 + bm * smoothstep(.45, .75, ln) * smoothstep(1.05, .85, ln) * smoothstep(.2, .85, -nb.y / max(ln, .01)) * 2.4 + smoothstep(.35, .95, en) * mt * (1. - bm) * (.26 + 2.4 * smoothstep(.42, .70, ty.b * .55 + tz.r * .45)) * (nt.x > 0. ? 1. : .55));
+        vec2 n = nt * mt * (1. - bm) + nb * bm; float m = max(bm, min(veilS, 1.) * .3);
+        vec3 N3 = normalize(vec3(n * .9, .55)), hv = normalize(toL - V); col += (bm + .5 * mt * en) * uLampCol * uLamp * pow(max(dot(N3, hv), 0.), 90.) * .32 / (dL * dL + .05);
         // breath on the inside gathers low and in the corners
         float low = smoothstep(1.30, .74, vW.y), fog = fw.r * mix(.035, .34, low * low) * (.72 + .28 * sin(vW.x * 9. + sin(vW.y * 7.) * 1.6));
         vec3 veil = outside(t, 5.4, 0.) * 1.02 + uWin * .035 + uLampTint * uLamp * .0030 / (dL * dL + .35) + vec3(.0016, .0018, .0022); col = mix(col, veil, fog);
@@ -276,6 +297,6 @@ export function createStorm(renderer, light, { night, fore, flash, sky }, q, { r
       if (wanted !== null && strike(wanted)) wanted = null;
       lightning(); upload(); keep(() => { paint(reduced ? 0 : s); draw(compose, rtOut); draw(rain, rtOut); });
     },
-    dispose() { [rtOut, rtFog, rtTrail, rtBeads, night, fore, flash, sky, noise, boltTex].forEach(x => x.dispose()); [material, lens, beadMat, grow.material, dry.material, wipe.material, wipeT.material, segs.material, compose.material, rain.material].forEach(x => x.dispose()); [rainGeo, wipeGeo, segGeo, drops.geometry].forEach(x => x.dispose()); },
+    dispose() { [rtOut, rtFog, rtTrail, rtBeads, rtSpray, night, fore, flash, sky, noise, boltTex].forEach(x => x.dispose()); [material, lens, beadMat, grow.material, dry.material, wipe.material, wipeT.material, segs.material, compose.material, rain.material].forEach(x => x.dispose()); [rainGeo, wipeGeo, segGeo, drops.geometry].forEach(x => x.dispose()); },
   };
 }

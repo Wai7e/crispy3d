@@ -12,6 +12,7 @@ import { createFountain } from './fountain.js';
 import { createCard } from './card.js';
 import { createTablet } from './tablet.js';
 import { createPipeline } from './pipeline.js';
+import { createDetail } from './detail.js';
 import { createRig } from './camera.js';
 import { createPhysics } from './physics.js';
 import { createSound } from './sound.js';
@@ -29,7 +30,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
   const [gltf, man, lmS, lmK, lmSw, lmKw, night, fore, flash, sky, dec, sketch] = await Promise.all([
     loader.loadAsync(ASSETS + (q.mobileAssets ? 'crispy_workstation_mobile.glb' : 'crispy_workstation_desktop.glb')), fetch(ASSETS + 'crispy_workstation_manifest.json').then(r => r.json()),
-    tex(`lmS${sfx}.jpg`), tex(`lmK${sfx}.jpg`), tex(`lmS_w${sfx}.jpg`), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex(`out_night${sfx}.webp`, { flip: true, mip: true }), tex(`out_fore${sfx}.webp`, { flip: true, mip: true }), tex(`out_flash${sfx}.jpg`, { flip: true, mip: true }), tex(`out_sky${sfx}.jpg`, { flip: true, mip: true }), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp').catch(() => null),
+    tex(`lmS${sfx}.jpg`, { mip: true }), tex(`lmK${sfx}.jpg`, { mip: true }), tex(`lmS_w${sfx}.jpg`, { mip: true }), tex(`lmK_w${sfx}.jpg`, { mip: true }), tex(`out_night${sfx}.webp`, { flip: true, mip: true }), tex(`out_fore${sfx}.webp`, { flip: true, mip: true }), tex(`out_flash${sfx}.jpg`, { flip: true, mip: true }), tex(`out_sky${sfx}.jpg`, { flip: true, mip: true }), tex('decals.jpg', { flip: true }), new T.ImageLoader().loadAsync(ASSETS + 'textures/tablet_sketch.webp').catch(() => null),
   ]);
 
   let need = 3;                                                                     // frames still to draw when idle in reduced-motion mode
@@ -51,15 +52,20 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   const basic = c => new T.MeshBasicMaterial({ color: new T.Color(...c), toneMapped: false, side: T.DoubleSide });
   const movableRoots = Object.keys(TILES).concat('Prop_Pencil');
   for (const n of movableRoots) nodes[n]?.traverse(o => o.isMesh && movable.add(o));
-  const S = man.lightmaps.scales, shiny = new Set();
+  const S = man.lightmaps.scales, shiny = new Set(), detail = q.grain ? createDetail(renderer).texture : null;
+  // what each thing is made of: [slope, tile, roughness, tone] of its grain, see detail.js
+  const G = { plastic: [.115, .046, .16, .07], paint: [.075, .030, .12, .05], blasted: [.070, .019, .10, .04], cloth: [.150, .034, .10, .16], stone: [.110, .038, .16, .06] };
+  const STUFF = { CRT_Body: { grain: G.plastic, shade: .42 }, CRT_PowerButton: { grain: G.paint }, Books_Stack: { grain: G.cloth, bump: .0005 }, Stone_Plinth: { grain: G.stone, bump: .0011 }, Fountain_Bowl: { grain: G.stone, bump: .0011 }, Window_Frame: { grain: G.paint }, Lamp_Arm: { grain: G.blasted }, Lamp_Shade: { grain: G.blasted, enamel: LIGHT.enamel }, Lamp_Switch: { grain: G.blasted }, Fountain_Nozzle: {}, Dial_Knob: { dial: true }, Demo_Mesh: {}, Prop_Notebook_Body: { grain: G.cloth }, Panel_Prev: { grain: G.paint }, Panel_Open: { grain: G.paint }, Panel_Next: { grain: G.paint } };
 
   const tablet = createTablet(nodes, tw, sound, sketch, { scale: q.mobileAssets ? .73 : 1, onChange: v => { crt.refresh(); if (v) on.changed(true); } }), card = createCard(renderer, light, nodes, tw, sound, { reduced, touch });
 
   gltf.scene.traverse(o => {
     if (!o.isMesh && !o.isLineSegments && !o.isLine) return;
     const src = o.material, n = src.name; for (const k of ['map', 'roughnessMap', 'normalMap']) if (src[k]) src[k].anisotropy = n === 'MAT_Desk' ? 8 : 4;
-    if (n === 'MAT_Static') { o.material = o.name === 'Lamp_Shade' ? own('Shade', 'static', src, { lm: lmS, lmW: lmSw, lmScale: S.lmS, enamel: LIGHT.enamel }) : o.name === 'CRT_Body' ? own('Body', 'static', src, { lm: lmS, lmW: lmSw, lmScale: S.lmS, shade: .42 }) : own('S', 'static', src, { lm: lmS, lmW: lmSw, lmScale: S.lmS }); statics.add(o); }
-    else if (n === 'MAT_Dynamic') { o.material = o.name === 'Dial_Knob' ? own('Dial', 'dynamic', src, { dial: true }) : own('D', 'dynamic', src); dynamic.add(o); }
+    if (n === 'MAT_Static' || n === 'MAT_Dynamic') {
+      const st = n === 'MAT_Static', k = STUFF[o.name] || (st ? {} : { grain: G.blasted }), key = (st ? 'S' : 'D') + (STUFF[o.name] ? o.name : '');
+      o.material = own(key, st ? 'static' : 'dynamic', src, { ...(st && { lm: lmS, lmW: lmSw, lmScale: S.lmS }), detail, ...k }); (st ? statics : dynamic).add(o);
+    }
     else if (n === 'MAT_Desk') o.material = own('K', 'desk', src, { lm: lmK, lmW: lmKw, lmScale: S.lmK, desk });
     else if (n === 'MAT_Wall') o.material = own('W', 'wall', src, { lm: lmK, lmW: lmKw, lmScale: S.lmK });
     else if (n === 'MAT_Window') o.material = storm.material;
@@ -278,6 +284,25 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   }
 
   /* ---------- frame ---------- */
+  /* ---------- the sharp set: 4K maps for graphics cards that can take them, fetched once the scene is up and running well ---------- */
+  let sharp = 0;
+  async function sharpen() {
+    if (sharp || disposed) return; sharp = 1;
+    const mats = [...Object.values(lit), ...hoverOf.values()], pick = (k, f) => f(lit[Object.keys(lit).find(n => n.startsWith(k))]);
+    const jobs = [['S_base', pick('SCRT_Body', m => m.map)], ['S_orm', pick('SCRT_Body', m => m.roughnessMap)], ['lmS', lmS], ['lmS_w', lmSw], ['desk_base', lit.K?.map], ['lmK', lmK], ['D_base', pick('D', m => m.map)], ['D_orm', pick('D', m => m.roughnessMap)], ['desk_normal', lit.K?.normalMap], ['desk_orm', lit.K?.roughnessMap], ['wall_base', lit.W?.map], ['wall_normal', lit.W?.normalMap], ['lmK_w', lmKw]];
+    const get = async n => { const r = await fetch(`${ASSETS}textures/hi_${n}.avif`); if (!r.ok) throw new Error(n + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+    try {
+      for (const [n, old] of jobs) {
+        if (!old) continue; const im = await get(n); if (disposed) { im.close(); return; }
+        const t = new T.CanvasTexture(im); t.flipY = false; t.colorSpace = old.colorSpace; t.wrapS = old.wrapS; t.wrapT = old.wrapT; t.channel = old.channel; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => im.close(), 0); };
+        await new Promise(requestAnimationFrame); renderer.initTexture(t);                     // one upload per frame
+        for (const m of mats) { for (const k of ['map', 'roughnessMap', 'metalnessMap', 'aoMap', 'normalMap']) if (m[k] === old) m[k] = t; const o = m.userData.own; for (const k of ['uLM', 'uLMw']) if (o[k].value === old) o[k].value = t; }
+        if (U.uLMKw.value === old) U.uLMKw.value = t; old.dispose(); invalidate();
+      }
+      sharp = 2;
+    } catch (e) { console.warn('[desk] staying with the light textures:', e.message); }
+  }
+
   let running = false, raf = 0, prev = 0, time = 0, frames = 0, acc = 0, cnt = 0, good = 0, disposed = false, offscreen = false; const stats = { fps: 0, ms: 0 }, HIDE = [fountain.water, fountain.surface, fountain.dots];
   function invalidate() { need = 2; } function touchShadows() { light.invalidate(); desk.invalidate(); need = 2; }
   const autoQ = { on: true };
@@ -286,6 +311,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
     if (reduced && need <= 0 && !tw.busy && !down && idle) { prev = now; return; }
     const gap = idle ? 1000 / q.idleFps : 0; if (gap && now - prev < gap - 3) return;                       // nobody is touching anything: no reason to run at 200 Hz
     const real = (now - prev) / 1000; prev = now; frames++; step(Math.min(.05, real)); need--;
+    if (!sharp && q.sharp && time > 1.4 && scale >= 1 && canvas.width >= 1100 && !document.hidden) sharpen();
     if (real < .25) { acc += real; if (++cnt >= 40) {
       const ms = acc / cnt * 1000, lim = Math.max(24, gap * 1.3); stats.ms = ms; stats.fps = 1000 / ms; acc = 0; cnt = 0;
       if (autoQ.on && ms > lim && scale > .5) { top_ = scale * .92; scale = Math.max(.5, scale * (ms > lim * 1.8 ? .68 : .82)); good = 0; resize(); } else if (autoQ.on && scale < top_ - .01 && ms < lim * .8 && ++good > 2) { good = 0; scale = Math.min(top_, scale * 1.14); resize(); }
@@ -328,7 +354,7 @@ export async function createScene({ canvas, host, state, projects, quality: q, r
   if (card && !q.lite) { const idle = window.requestIdleCallback || (f => setTimeout(f, 1200)); (document.fonts?.ready || Promise.resolve()).then(() => setTimeout(() => idle(() => { if (!disposed) card.prepare(); }), 900)); }
 
   return {
-    renderer, scene, nodes, state, deskBuf: desk, loadWires, crt, storm, fountain, tablet, card, flow, light, pipe, rig, phys, actions, stats, tw, step, resize, autoQ, touchShadows, setFocus, lamp,
+    get sharp() { return sharp; }, sharpen, renderer, scene, nodes, state, deskBuf: desk, loadWires, crt, storm, fountain, tablet, card, flow, light, pipe, rig, phys, actions, stats, tw, step, resize, autoQ, touchShadows, setFocus, lamp,
     get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, size: [canvas.width, canvas.height], scale, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
     start() { if (running || disposed) return; running = true; sound.quiet(false); prev = performance.now(); raf = requestAnimationFrame(frame); }, stop() { running = false; cancelAnimationFrame(raf); sound.quiet(true); },
     reset() { phys.reset(); tablet?.reset(); penGoal.back = 0; if (demo) spin.v = 0; if (card && !card.glow) card.toggle(); fountain.auto = !reduced; fountain.setLed(0); flow.goal = 1; if (crt.guest) crt.show(state.get('activeProject'), tw); lastIn = performance.now(); state.set('materialMode', 'render'); state.set('lampLevel', 1); state.set('lampPower', true); state.set('monitorPower', true); on.changed(false); invalidate(); },
