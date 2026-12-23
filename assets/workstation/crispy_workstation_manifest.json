@@ -60,6 +60,8 @@
   "Anchor_MobileTarget",
   "Anchor_CameraTarget",
   "Anchor_MonitorFocus",
+  "Anchor_WindowFocus",
+  "Anchor_WindowCenter",
   "Anchor_ScreenCenter",
   "Anchor_LampLight",
   "Anchor_DeskSurface",
